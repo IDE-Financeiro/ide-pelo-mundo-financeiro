@@ -336,10 +336,19 @@
     async function apiCall(payload) {
       const res = await fetch(state.apiUrl, {
         method: 'POST',
+        redirect: 'follow', // Necessário para acompanhar o redirecionamento do Google Apps Script
         headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Evita preflight CORS no GAS
         body: JSON.stringify(payload)
       });
-      return await res.json();
+      if (!res.ok) {
+        throw new Error(`Erro HTTP ${res.status} ao conectar com a planilha.`);
+      }
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('O servidor não retornou JSON. Verifique se a URL termina em /exec e se o acesso está como "Qualquer pessoa".');
+      }
     }
 
     // Login
