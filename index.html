@@ -18,6 +18,8 @@
   
   <!-- Ícones SVG via Lucide -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Gráficos via Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
     body {
@@ -35,6 +37,18 @@
     }
     .pt-safe {
       padding-top: env(safe-area-inset-top, 1rem);
+    }
+    /* Estilos limpos para Impressão / PDF */
+    @media print {
+      header, #searchInput, #monthFilter, #typeFilter, .no-print, button {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      #appScreen {
+        padding-bottom: 0 !important;
+      }
     }
   </style>
 </head>
@@ -127,18 +141,49 @@
         </div>
       </section>
 
-      <!-- Filtros e Busca -->
-      <section class="flex flex-col sm:flex-row gap-2.5">
-        <div class="relative flex-1">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input type="text" id="searchInput" oninput="renderTransactions()" placeholder="Buscar por objetivo, categoria ou pessoa..."
-            class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-600">
+      <!-- Gráficos Simples (Dashboard) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Entradas vs. Saídas</h3>
+          <div class="relative h-48 flex items-center justify-center">
+            <canvas id="barChart"></canvas>
+          </div>
         </div>
-        <select id="typeFilter" onchange="renderTransactions()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-blue-600">
-          <option value="all">Todos os tipos</option>
-          <option value="Entrada">Entradas</option>
-          <option value="Saída">Saídas</option>
-        </select>
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Saídas por Categoria</h3>
+          <div class="relative h-48 flex items-center justify-center">
+            <canvas id="pieChart"></canvas>
+            <span id="pieEmptyMsg" class="hidden text-xs text-slate-400">Sem saídas no período</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filtros, Busca e Exportação -->
+      <section class="space-y-2.5 no-print">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="searchInput" oninput="renderTransactions()" placeholder="Buscar por objetivo, categoria ou pessoa..."
+              class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+          <select id="monthFilter" onchange="onMonthFilterChange()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="all">Todos os meses</option>
+          </select>
+          <select id="typeFilter" onchange="renderTransactions()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="all">Todos os tipos</option>
+            <option value="Entrada">Entradas</option>
+            <option value="Saída">Saídas</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+          <button onclick="exportCSV()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar CSV / Excel
+          </button>
+          <button onclick="window.print()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir / PDF
+          </button>
+        </div>
       </section>
 
       <!-- Lista de Lançamentos -->
@@ -156,7 +201,7 @@
 
     <!-- Botão Flutuante (FAB) para Novo Lançamento -->
     <button onclick="openTxModal()" 
-      class="fixed bottom-6 right-6 z-40 w-14 h-14 bg-blue-900 hover:bg-blue-800 active:scale-95 text-white rounded-full shadow-2xl shadow-blue-900/40 flex items-center justify-center transition">
+      class="no-print fixed bottom-6 right-6 z-40 w-14 h-14 bg-blue-900 hover:bg-blue-800 active:scale-95 text-white rounded-full shadow-2xl shadow-blue-900/40 flex items-center justify-center transition">
       <i data-lucide="plus" class="w-7 h-7"></i>
     </button>
   </div>
@@ -218,11 +263,11 @@
           <input type="text" id="txRespSol" placeholder="Não se aplica" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
         </div>
 
-        <div class="pt-2 border-t border-slate-100">
-          <label class="block text-xs font-semibold text-amber-700 mb-1 flex items-center gap-1">
-            <i data-lucide="lock" class="w-3.5 h-3.5"></i> Senha de Transação (Obrigatória)
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center gap-1">
+            <i data-lucide="paperclip" class="w-3.5 h-3.5"></i> Link do Comprovante (Drive / Foto - Opcional)
           </label>
-          <input type="password" id="txPassInput" required placeholder="Confirme com a senha de transação" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50/50 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+          <input type="url" id="txComprovante" placeholder="https://drive.google.com/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
         </div>
 
         <button type="submit" id="saveTxBtn" class="w-full py-3.5 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl shadow-lg transition">
@@ -242,7 +287,6 @@
         <h3 class="text-lg font-bold text-slate-900">Excluir Lançamento?</h3>
         <p class="text-xs text-slate-500 mt-1" id="deleteDesc">Esta ação não pode ser desfeita.</p>
       </div>
-      <input type="password" id="deleteTxPass" placeholder="Senha de Transação" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-red-500">
       <div class="grid grid-cols-2 gap-2.5 pt-2">
         <button onclick="closeDeleteModal()" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm">Cancelar</button>
         <button onclick="confirmDelete()" id="confirmDelBtn" class="py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-sm">Excluir</button>
@@ -261,56 +305,16 @@
       <div class="p-6 space-y-6 overflow-y-auto">
         <!-- Alterar Caixa Base -->
         <div class="space-y-2.5">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Caixa Inicial (Célula D8)</h4>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Caixa Inicial (Saldo Base)</h4>
           <input type="number" step="0.01" id="setCaixaVal" placeholder="Novo valor base" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
-          <input type="password" id="setCaixaPass" placeholder="Senha de Transação" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
           <button onclick="updateCaixaInicial()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-xl">Atualizar Caixa Base</button>
         </div>
 
         <hr class="border-slate-100">
 
-        <!-- Alterar Senha de Acesso -->
-        <div class="space-y-2.5">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Alterar Senha de Acesso (App)</h4>
-          <input type="password" id="newAppPass" placeholder="Nova senha (mín. 6 caracteres)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
-          <button onclick="changeAppPass()" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl">Salvar Nova Senha de Acesso</button>
-        </div>
-
-        <hr class="border-slate-100">
-
-        <!-- Alterar Senha de Transação -->
-        <div class="space-y-2.5">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Alterar Senha de Transação</h4>
-          <input type="password" id="curTxPassForChange" placeholder="Senha de Transação Atual" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
-          <input type="password" id="newTxPass" placeholder="Nova senha (mín. 6 caracteres)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
-          <button onclick="changeTxPass()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-xl">Salvar Nova Senha de Transação</button>
-        </div>
-
-        <hr class="border-slate-100">
-
-        <!-- Gerenciamento de Usuários (Apenas com Senha de Transação) -->
-        <div class="space-y-3">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <i data-lucide="users" class="w-3.5 h-3.5"></i> Cadastrar Usuários Autorizados
-          </h4>
-          <div id="usersAdminLock" class="space-y-2.5">
-            <p class="text-[11px] text-slate-500">Área restrita. Informe a Senha de Transação para cadastrar ou remover usuários.</p>
-            <input type="password" id="usersAdminPass" placeholder="Senha de Transação" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
-            <button onclick="unlockUsersAdmin()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-xl">Desbloquear Cadastro</button>
-          </div>
-          <div id="usersAdminPanel" class="hidden space-y-3">
-            <div class="grid grid-cols-2 gap-2">
-              <input type="text" id="newUserMatricula" inputmode="numeric" placeholder="Matrícula (ex: 202603)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
-              <input type="text" id="newUserPassword" placeholder="Senha individual" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
-            </div>
-            <div class="flex gap-2">
-              <input type="text" id="newUserInput" placeholder="Nome completo do usuário" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
-              <button onclick="addAuthorizedUser()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shrink-0">Adicionar</button>
-            </div>
-            <div id="authorizedUsersList" class="space-y-1.5 max-h-40 overflow-y-auto">
-              <!-- Lista de usuários -->
-            </div>
-          </div>
+        <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-xs text-blue-800 space-y-1">
+          <div class="font-bold flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Usuários e Senhas</div>
+          <p>O gerenciamento de usuários e redefinição de senhas é feito diretamente no painel do <strong>Firebase Authentication</strong> — qualquer alteração lá entra em vigor imediatamente neste app.</p>
         </div>
       </div>
     </div>
@@ -326,16 +330,13 @@
     import {
       getAuth,
       signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
       onAuthStateChanged,
-      signOut,
-      updateProfile
+      signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore,
       doc,
       setDoc,
-      getDoc,
       deleteDoc,
       onSnapshot,
       collection
@@ -378,12 +379,89 @@
       unsubConfig: null
     };
 
+    let barChartInstance = null;
+    let pieChartInstance = null;
+
+    // ==================== FUNÇÕES AUXILIARES ====================
+    function formatBRL(value) {
+      return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = msg;
+      toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl shadow-2xl text-sm font-semibold text-white transition-all duration-300 flex items-center gap-2 ${type === 'error' ? 'bg-red-600' : 'bg-emerald-600'}`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function updateSyncTimestamp() {
+      const el = document.getElementById('lastSyncText');
+      if (!el) return;
+      const now = new Date();
+      el.textContent = `Atualizado às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    function stopRealtimeSync() {
+      if (state.unsubTx) {
+        state.unsubTx();
+        state.unsubTx = null;
+      }
+      if (state.unsubConfig) {
+        state.unsubConfig();
+        state.unsubConfig = null;
+      }
+    }
+
+    window.fetchState = function () {
+      const icon = document.getElementById('syncIcon');
+      if (icon) icon.classList.add('animate-spin');
+      startRealtimeSync();
+      setTimeout(() => {
+        if (icon) icon.classList.remove('animate-spin');
+        showToast('Dados sincronizados!');
+      }, 600);
+    };
+
     // Inicialização de ícones
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
     });
 
-    // Observador de Autenticação do Firebase
+    // ==================== LOGIN / AUTENTICAÇÃO ====================
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('usernameInput').value.trim();
+      const password = document.getElementById('appPassInput').value;
+      const errEl = document.getElementById('loginError');
+      const btn = document.getElementById('loginBtn');
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = '<span>Entrando...</span>';
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        errEl.textContent = 'E-mail ou senha inválidos. Verifique seus dados e tente novamente.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Acessar Painel</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+        lucide.createIcons();
+      }
+    });
+
     onAuthStateChanged(auth, (user) => {
       if (user) {
         state.user = user;
@@ -403,19 +481,15 @@
       }
     });
 
+    // ==================== SINCRONIZAÇÃO EM TEMPO REAL ====================
     function startRealtimeSync() {
       stopRealtimeSync();
       if (!state.user) return;
 
-      // Escuta Caixa Inicial em tempo real
       state.unsubConfig = onSnapshot(
         configDocRef(),
         (snap) => {
-          if (snap.exists()) {
-            state.caixaInicial = Number(snap.data().caixaInicial || 0);
-          } else {
-            state.caixaInicial = 0;
-          }
+          state.caixaInicial = snap.exists() ? Number(snap.data().caixaInicial || 0) : 0;
           updateSyncTimestamp();
           renderSummary();
         },
@@ -425,7 +499,6 @@
         }
       );
 
-      // Escuta Lançamentos em tempo real
       state.unsubTx = onSnapshot(
         txColRef(),
         (snapshot) => {
@@ -433,7 +506,9 @@
           snapshot.forEach((d) => list.push({ id: d.id, ...d.data() }));
           state.transactions = list;
           updateSyncTimestamp();
+          populateMonthFilter();
           renderSummary();
+          renderCharts();
           renderTransactions();
         },
         (err) => {
@@ -443,103 +518,198 @@
       );
     }
 
-    function stopRealtimeSync() {
-      if (state.unsubTx) { state.unsubTx(); state.unsubTx = null; }
-      if (state.unsubConfig) { state.unsubConfig(); state.unsubConfig = null; }
-    }
+    function populateMonthFilter() {
+      const select = document.getElementById('monthFilter');
+      if (!select) return;
+      const currentVal = select.value || 'all';
+      const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      const monthsSet = new Set();
 
-    function updateSyncTimestamp() {
-      const now = new Date();
-      const el = document.getElementById('lastSyncText');
-      if (el) el.textContent = `Ao vivo • ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-    }
-
-    // Utilitário de Toast (Substitui alert)
-    function showToast(msg, type = 'success') {
-      const toast = document.getElementById('toast');
-      const toastMsg = document.getElementById('toastMsg');
-      toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl shadow-2xl text-sm font-semibold text-white transition-all duration-300 flex items-center gap-2 ${
-        type === 'error' ? 'bg-red-600' : 'bg-emerald-600'
-      }`;
-      toastMsg.textContent = msg;
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 3500);
-    }
-
-    function formatBRL(val) {
-      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
-    }
-
-    // Login com E-mail e Senha (Firebase Auth)
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('usernameInput').value.trim();
-      const pass = document.getElementById('appPassInput').value;
-      const errBox = document.getElementById('loginError');
-      const btn = document.getElementById('loginBtn');
-
-      errBox.classList.add('hidden');
-      btn.disabled = true;
-      btn.innerHTML = '<span>Conectando...</span>';
-
-      try {
-        await signInWithEmailAndPassword(auth, email, pass);
-        document.getElementById('appPassInput').value = '';
-      } catch (err) {
-        let msg = 'Falha ao entrar. Verifique seu e-mail e senha.';
-        if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-          msg = 'E-mail ou senha incorretos.';
-        } else if (err.code === 'auth/invalid-email') {
-          msg = 'Formato de e-mail inválido.';
-        } else if (err.code === 'auth/too-many-requests') {
-          msg = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
-        } else if (err.code === 'auth/configuration-not-found') {
-          msg = 'Ative o provedor "E-mail/senha" em Authentication no Console do Firebase.';
+      state.transactions.forEach(t => {
+        if (t.data && t.data.length >= 7) {
+          monthsSet.add(t.data.slice(0, 7));
         }
-        errBox.textContent = msg;
-        errBox.classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>Acessar Painel</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
-        lucide.createIcons();
-      }
-    });
+      });
 
-    // Botão Atualizar (feedback visual)
-    window.fetchState = function () {
-      const icon = document.getElementById('syncIcon');
-      if (icon) {
-        icon.classList.add('animate-spin');
-        setTimeout(() => icon.classList.remove('animate-spin'), 600);
-      }
+      const sortedMonths = Array.from(monthsSet).sort((a, b) => b.localeCompare(a));
+      select.innerHTML = `<option value="all">Todos os meses</option>` + sortedMonths.map(ym => {
+        const [y, m] = ym.split('-');
+        const label = `${monthNames[Number(m) - 1] || m}/${y}`;
+        return `<option value="${ym}">${label}</option>`;
+      }).join('');
+
+      select.value = (currentVal === 'all' || monthsSet.has(currentVal)) ? currentVal : 'all';
+    }
+
+    window.onMonthFilterChange = function () {
       renderSummary();
+      renderCharts();
       renderTransactions();
     };
 
     function renderSummary() {
-      let totalIn = 0;
-      let totalOut = 0;
+      const monthFilter = document.getElementById('monthFilter')?.value || 'all';
+      let totalInAll = 0;
+      let totalOutAll = 0;
+      let totalInFiltered = 0;
+      let totalOutFiltered = 0;
+
       state.transactions.forEach(t => {
-        if (t.tipo === 'Entrada') totalIn += Number(t.valor || 0);
-        else totalOut += Number(t.valor || 0);
+        const val = Number(t.valor || 0);
+        const matchesMonth = monthFilter === 'all' || (t.data && t.data.startsWith(monthFilter));
+
+        if (t.tipo === 'Entrada') {
+          totalInAll += val;
+          if (matchesMonth) totalInFiltered += val;
+        } else {
+          totalOutAll += val;
+          if (matchesMonth) totalOutFiltered += val;
+        }
       });
-      const saldo = state.caixaInicial + totalIn - totalOut;
+
+      const saldoTotal = state.caixaInicial + totalInAll - totalOutAll;
       document.getElementById('baseCashVal').textContent = formatBRL(state.caixaInicial);
-      document.getElementById('totalInVal').textContent = formatBRL(totalIn);
-      document.getElementById('totalOutVal').textContent = formatBRL(totalOut);
-      document.getElementById('totalBalanceVal').textContent = formatBRL(saldo);
+      document.getElementById('totalInVal').textContent = formatBRL(totalInFiltered);
+      document.getElementById('totalOutVal').textContent = formatBRL(totalOutFiltered);
+      document.getElementById('totalBalanceVal').textContent = formatBRL(saldoTotal);
     }
 
+    // ==================== GRÁFICOS (CHART.JS) ====================
+    function renderCharts() {
+      const monthFilter = document.getElementById('monthFilter')?.value || 'all';
+      let inSum = 0;
+      let outSum = 0;
+      const catTotals = {};
+
+      state.transactions
+        .filter(t => monthFilter === 'all' || (t.data && t.data.startsWith(monthFilter)))
+        .forEach(t => {
+          const val = Number(t.valor || 0);
+          if (t.tipo === 'Entrada') {
+            inSum += val;
+          } else {
+            outSum += val;
+            const cat = t.categoria || 'Outros';
+            catTotals[cat] = (catTotals[cat] || 0) + val;
+          }
+        });
+
+      // Gráfico de Barras (Entradas vs. Saídas)
+      const barCtx = document.getElementById('barChart');
+      if (barCtx) {
+        if (barChartInstance) barChartInstance.destroy();
+        barChartInstance = new Chart(barCtx, {
+          type: 'bar',
+          data: {
+            labels: ['Entradas', 'Saídas'],
+            datasets: [{
+              data: [inSum, outSum],
+              backgroundColor: ['#10b981', '#f43f5e'],
+              borderRadius: 10,
+              maxBarThickness: 56
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // Gráfico de Rosca (Saídas por Categoria)
+      const pieCtx = document.getElementById('pieChart');
+      const pieEmpty = document.getElementById('pieEmptyMsg');
+      const labels = Object.keys(catTotals);
+      const dataVals = Object.values(catTotals);
+
+      if (pieCtx) {
+        if (pieChartInstance) pieChartInstance.destroy();
+        if (labels.length === 0) {
+          pieCtx.classList.add('hidden');
+          if (pieEmpty) pieEmpty.classList.remove('hidden');
+        } else {
+          pieCtx.classList.remove('hidden');
+          if (pieEmpty) pieEmpty.classList.add('hidden');
+          pieChartInstance = new Chart(pieCtx, {
+            type: 'doughnut',
+            data: {
+              labels,
+              datasets: [{
+                data: dataVals,
+                backgroundColor: ['#1e3a8a', '#3b82f6', '#f43f5e', '#f59e0b', '#10b981', '#8b5cf6', '#64748b'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '62%',
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+              }
+            }
+          });
+        }
+      }
+    }
+
+    // ==================== EXPORTAÇÃO CSV / EXCEL ====================
+    window.exportCSV = function () {
+      const monthFilter = document.getElementById('monthFilter')?.value || 'all';
+      const typeFilter = document.getElementById('typeFilter')?.value || 'all';
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+
+      const filtered = state.transactions
+        .filter(t => monthFilter === 'all' || (t.data && t.data.startsWith(monthFilter)))
+        .filter(t => typeFilter === 'all' || t.tipo === typeFilter)
+        .filter(t => !q || `${t.objetivo} ${t.categoria} ${t.respRegistro} ${t.respSolicitacao}`.toLowerCase().includes(q))
+        .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+
+      if (filtered.length === 0) {
+        showToast('Nenhum lançamento para exportar.', 'error');
+        return;
+      }
+
+      const header = ['Data', 'Tipo', 'Valor', 'Objetivo', 'Categoria', 'Resp. Registro', 'Resp. Solicitacao', 'Comprovante'];
+      const rows = filtered.map(t => [
+        t.data || '',
+        t.tipo || '',
+        String(Number(t.valor || 0)).replace('.', ','),
+        `"${String(t.objetivo || '').replace(/"/g, '""')}"`,
+        t.categoria || '',
+        `"${String(t.respRegistro || '').replace(/"/g, '""')}"`,
+        `"${String(t.respSolicitacao || '').replace(/"/g, '""')}"`,
+        t.comprovanteUrl || ''
+      ].join(';'));
+
+      const csvContent = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ide-financeiro-${monthFilter}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Relatório CSV baixado!');
+    };
+
+    // ==================== LISTA DE LANÇAMENTOS ====================
     window.renderTransactions = function () {
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       const filter = document.getElementById('typeFilter').value;
+      const monthFilter = document.getElementById('monthFilter')?.value || 'all';
       const listEl = document.getElementById('txList');
 
       const filtered = state.transactions
+        .filter(t => monthFilter === 'all' || (t.data && t.data.startsWith(monthFilter)))
         .filter(t => filter === 'all' || t.tipo === filter)
         .filter(t => !q || `${t.objetivo} ${t.categoria} ${t.respRegistro} ${t.respSolicitacao}`.toLowerCase().includes(q))
         .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
@@ -555,6 +725,7 @@
         const isIn = t.tipo === 'Entrada';
         const dateParts = (t.data || '').split('-');
         const dateFmt = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` : t.data;
+        const safeUrl = t.comprovanteUrl && /^https?:\/\//i.test(t.comprovanteUrl) ? t.comprovanteUrl : '';
 
         return `
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center gap-3">
@@ -563,17 +734,18 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="font-bold text-sm text-slate-800 truncate">${escapeHtml(t.objetivo)}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2">
+              <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>${dateFmt}</span>
                 <span class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-medium">${escapeHtml(t.categoria)}</span>
                 <span>Por: ${escapeHtml(t.respRegistro)}</span>
+                ${safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded font-semibold"><i data-lucide="paperclip" class="w-3 h-3"></i> Comprovante</a>` : ''}
               </div>
             </div>
             <div class="text-right shrink-0">
               <div class="font-extrabold text-sm ${isIn ? 'text-emerald-600' : 'text-rose-600'}">
                 ${isIn ? '+' : '-'} ${formatBRL(t.valor)}
               </div>
-              <div class="flex items-center justify-end gap-1 mt-1">
+              <div class="flex items-center justify-end gap-1 mt-1 no-print">
                 <button onclick="openTxModal('${t.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button onclick="openDeleteModal('${t.id}', '${escapeHtml(t.objetivo)}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
@@ -584,7 +756,7 @@
       lucide.createIcons();
     };
 
-    // Modal Novo / Editar Lançamento
+    // ==================== MODAL NOVO / EDITAR LANÇAMENTO ====================
     window.setTxType = function (type) {
       state.currentType = type;
       const bIn = document.getElementById('btnEntrada');
@@ -600,7 +772,6 @@
 
     window.openTxModal = function (editId = null) {
       document.getElementById('txForm').reset();
-      document.getElementById('txPassInput').value = '';
       if (editId) {
         const t = state.transactions.find(x => x.id === editId);
         if (!t) return;
@@ -613,14 +784,17 @@
         document.getElementById('txCategoria').value = t.categoria;
         document.getElementById('txRespReg').value = t.respRegistro;
         document.getElementById('txRespSol').value = t.respSolicitacao === 'Não se aplica' ? '' : t.respSolicitacao;
+        document.getElementById('txComprovante').value = t.comprovanteUrl || '';
       } else {
         document.getElementById('txModalTitle').textContent = 'Novo Lançamento';
         document.getElementById('txId').value = '';
         window.setTxType('Entrada');
         document.getElementById('txData').value = new Date().toISOString().split('T')[0];
         document.getElementById('txRespReg').value = state.username || '';
+        document.getElementById('txComprovante').value = '';
       }
       document.getElementById('txModal').classList.remove('hidden');
+      lucide.createIcons();
     };
 
     window.closeTxModal = function () {
@@ -645,6 +819,7 @@
           categoria: document.getElementById('txCategoria').value,
           respRegistro: document.getElementById('txRespReg').value.trim(),
           respSolicitacao: document.getElementById('txRespSol').value.trim() || 'Não se aplica',
+          comprovanteUrl: document.getElementById('txComprovante').value.trim(),
           updatedBy: state.user.uid,
           updatedAt: new Date().toISOString()
         });
@@ -658,11 +833,10 @@
       }
     });
 
-    // Exclusão
+    // ==================== EXCLUSÃO ====================
     window.openDeleteModal = function (id, desc) {
       state.deletingId = id;
       document.getElementById('deleteDesc').textContent = `Remover "${desc}"?`;
-      document.getElementById('deleteTxPass').value = '';
       document.getElementById('deleteModal').classList.remove('hidden');
     };
 
@@ -686,7 +860,7 @@
       }
     };
 
-    // Configurações
+    // ==================== CONFIGURAÇÕES ====================
     window.openSettingsModal = function () {
       document.getElementById('setCaixaVal').value = state.caixaInicial;
       document.getElementById('settingsModal').classList.remove('hidden');
