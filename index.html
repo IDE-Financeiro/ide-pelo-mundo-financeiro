@@ -67,8 +67,8 @@
 
       <form id="loginForm" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">E-mail</label>
-          <input type="email" id="usernameInput" required autocomplete="email" placeholder="Digite seu e-mail"
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Matrícula (Nº de Usuário)</label>
+          <input type="text" id="usernameInput" required autocomplete="username" placeholder="Digite sua matrícula (ex: 202601)"
             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition">
         </div>
 
@@ -128,16 +128,51 @@
         <div class="grid grid-cols-2 gap-3 pt-4 border-t border-white/15">
           <div class="bg-white/10 rounded-2xl p-3">
             <div class="flex items-center gap-1.5 text-emerald-300 text-xs font-semibold mb-1">
-              <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Entradas
+              <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Entradas (Pagas)
             </div>
             <div class="text-base sm:text-lg font-bold" id="totalInVal">R$ 0,00</div>
           </div>
           <div class="bg-white/10 rounded-2xl p-3">
             <div class="flex items-center gap-1.5 text-rose-300 text-xs font-semibold mb-1">
-              <i data-lucide="trending-down" class="w-3.5 h-3.5"></i> Saídas
+              <i data-lucide="trending-down" class="w-3.5 h-3.5"></i> Saídas (Pagas)
             </div>
             <div class="text-base sm:text-lg font-bold" id="totalOutVal">R$ 0,00</div>
           </div>
+        </div>
+
+        <!-- Saldo por Carteira / Conta -->
+        <div class="grid grid-cols-3 gap-2 pt-4 mt-4 border-t border-white/15 text-center">
+          <div class="bg-white/10 rounded-xl p-2">
+            <div class="text-[10px] text-blue-200 uppercase font-semibold">Conta Bancária</div>
+            <div class="text-xs sm:text-sm font-bold mt-0.5" id="walletBancoVal">R$ 0,00</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2">
+            <div class="text-[10px] text-blue-200 uppercase font-semibold">Dinheiro Físico</div>
+            <div class="text-xs sm:text-sm font-bold mt-0.5" id="walletDinheiroVal">R$ 0,00</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2">
+            <div class="text-[10px] text-blue-200 uppercase font-semibold">Reserva</div>
+            <div class="text-xs sm:text-sm font-bold mt-0.5" id="walletReservaVal">R$ 0,00</div>
+          </div>
+        </div>
+
+        <!-- Resumo de Pendentes -->
+        <div id="pendingSummaryBar" class="hidden mt-3 pt-3 border-t border-white/15 flex items-center justify-between text-[11px] text-amber-200">
+          <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Lançamentos Pendentes (não alteram o saldo):</span>
+          <span class="font-bold" id="pendingSummaryVal">0</span>
+        </div>
+      </section>
+
+      <!-- Orçamento por Categoria (Metas Mensais) -->
+      <section id="budgetSection" class="hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="target" class="w-3.5 h-3.5 text-blue-700"></i> Metas de Orçamento (Saídas Pagas)
+          </h3>
+          <span class="text-[11px] text-slate-400" id="budgetPeriodLabel">Período atual</span>
+        </div>
+        <div id="budgetBars" class="space-y-3">
+          <!-- Renderizado via JS -->
         </div>
       </section>
 
@@ -174,12 +209,20 @@
             <option value="Entrada">Entradas</option>
             <option value="Saída">Saídas</option>
           </select>
+          <select id="walletFilter" onchange="renderTransactions()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="all">Todas as contas</option>
+            <option value="Conta Bancária">Conta Bancária</option>
+            <option value="Dinheiro Físico">Dinheiro Físico</option>
+            <option value="Reserva">Reserva</option>
+          </select>
+          <select id="statusFilter" onchange="renderTransactions()" class="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="all">Todos os status</option>
+            <option value="Pago">Pagos</option>
+            <option value="Pendente">Pendentes</option>
+          </select>
         </div>
 
         <div class="flex items-center justify-end gap-2">
-          <button onclick="syncToGoogleSheets()" id="syncSheetsBtn" class="px-3.5 py-2 bg-green-700 hover:bg-green-800 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
-            <i data-lucide="sheet" class="w-3.5 h-3.5"></i> Atualizar Planilha
-          </button>
           <button onclick="exportCSV()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
             <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar CSV / Excel
           </button>
@@ -261,6 +304,24 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Conta / Carteira</label>
+            <select id="txWallet" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="Conta Bancária">Conta Bancária</option>
+              <option value="Dinheiro Físico">Dinheiro Físico</option>
+              <option value="Reserva">Reserva</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+            <select id="txStatus" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="Pago">Pago / Recebido</option>
+              <option value="Pendente">Pendente (Futuro)</option>
+            </select>
+          </div>
+        </div>
+
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Resp. Solicitação (Opcional)</label>
           <input type="text" id="txRespSol" placeholder="Não se aplica" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
@@ -315,24 +376,33 @@
 
         <hr class="border-slate-100">
 
-        <!-- Integração com Planilha Modelo (Google Sheets) -->
+        <!-- Orçamento / Metas por Categoria -->
         <div class="space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Planilha Modelo (Google Sheets)</h4>
-            <a href="https://docs.google.com/spreadsheets/d/1KJn9FLEOXj9nQdrtoVT9VBncte2YlHwodpN0OReXaFo/edit" target="_blank" rel="noopener noreferrer"
-              class="text-[11px] font-semibold text-green-700 hover:underline flex items-center gap-1">
-              <i data-lucide="external-link" class="w-3 h-3"></i> Abrir Planilha
-            </a>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Metas Mensais de Gasto (R$)</h4>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="space-y-1"><span class="text-slate-600 font-medium">Transporte</span><input type="number" min="0" step="10" id="budgetTransporte" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-600" placeholder="0 = sem meta"></label>
+            <label class="space-y-1"><span class="text-slate-600 font-medium">Alimentação</span><input type="number" min="0" step="10" id="budgetAlimentacao" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-600" placeholder="0 = sem meta"></label>
+            <label class="space-y-1"><span class="text-slate-600 font-medium">Hospedagem</span><input type="number" min="0" step="10" id="budgetHospedagem" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-600" placeholder="0 = sem meta"></label>
+            <label class="space-y-1"><span class="text-slate-600 font-medium">Material</span><input type="number" min="0" step="10" id="budgetMaterial" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-600" placeholder="0 = sem meta"></label>
+            <label class="space-y-1 col-span-2"><span class="text-slate-600 font-medium">Outros</span><input type="number" min="0" step="10" id="budgetOutros" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-600" placeholder="0 = sem meta"></label>
           </div>
-          <input type="url" id="setSheetsUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-green-600">
-          <button onclick="saveSheetsUrl()" class="w-full py-2.5 bg-green-700 hover:bg-green-800 text-white text-sm font-semibold rounded-xl">Salvar URL da Planilha</button>
-          <p class="text-[11px] text-slate-400">Com a URL salva, a planilha é atualizada automaticamente ao salvar, editar ou excluir lançamentos.</p>
+          <button onclick="saveBudgets()" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl">Salvar Metas de Orçamento</button>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <!-- Níveis de Permissão (Administradores) -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Níveis de Permissão (Administradores)</h4>
+          <p class="text-[11px] text-slate-400">Informe os e-mails com permissão de <strong>Admin</strong> (separados por vírgula). Se vazio, todos os usuários logados terão acesso total. Membros só podem criar lançamentos.</p>
+          <input type="text" id="setAdminEmails" placeholder="ex: admin1@email.com, admin2@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+          <button onclick="saveAdminEmails()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-xl">Salvar Permissões</button>
         </div>
 
         <hr class="border-slate-100">
         <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-xs text-blue-800 space-y-1">
           <div class="font-bold flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Usuários e Senhas</div>
-          <p>O gerenciamento de usuários e redefinição de senhas é feito diretamente no painel do <strong>Firebase Authentication</strong> — qualquer alteração lá entra em vigor imediatamente neste app.</p>
+          <p>O cadastro de matrículas e senhas é feito <strong>exclusivamente no painel do Firebase Authentication</strong> no formato <code class="font-mono bg-blue-100 px-1 rounded">matricula@idepelomundo.local</code> — nenhum usuário pode ver ou alterar acessos pelo app.</p>
         </div>
       </div>
     </div>
@@ -384,24 +454,55 @@
     const configDocRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'config', 'geral');
     const txColRef = () => collection(db, 'artifacts', appId, 'public', 'data', 'lancamentos');
     const txDocRef = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'lancamentos', id);
+    const auditColRef = () => collection(db, 'artifacts', appId, 'public', 'data', 'auditoria');
+    const auditDocRef = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'auditoria', id);
+
+    // Domínio interno fixo para autenticação via matrícula no Firebase Auth
+    const MATRICULA_DOMAIN = '@idepelomundo.local';
 
     // Estado Global
     let state = {
       user: null,
       username: '',
       caixaInicial: 0,
-      sheetsUrl: '',
+      budgets: {},
+      adminEmails: [],
+      auditLogs: [],
       transactions: [],
       currentType: 'Entrada',
       deletingId: null,
       unsubTx: null,
-      unsubConfig: null
+      unsubConfig: null,
+      unsubAudit: null
     };
 
     let barChartInstance = null;
     let pieChartInstance = null;
 
     // ==================== FUNÇÕES AUXILIARES ====================
+    function isAdmin() {
+      if (!state.user) return false;
+      if (!state.adminEmails || state.adminEmails.length === 0) return true;
+      const email = (state.user.email || '').toLowerCase().trim();
+      return state.adminEmails.includes(email);
+    }
+
+    async function addAuditLog(action, details) {
+      if (!state.user) return;
+      try {
+        const logId = 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        await setDoc(auditDocRef(logId), {
+          action,
+          details,
+          userEmail: state.user.email || '',
+          userName: state.username || state.user.email || 'Usuário',
+          createdAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.warn('Falha ao gravar log de auditoria:', err);
+      }
+    }
+
     function formatBRL(value) {
       return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
@@ -440,6 +541,10 @@
         state.unsubConfig();
         state.unsubConfig = null;
       }
+      if (state.unsubAudit) {
+        state.unsubAudit();
+        state.unsubAudit = null;
+      }
     }
 
     window.fetchState = function () {
@@ -460,19 +565,25 @@
     // ==================== LOGIN / AUTENTICAÇÃO ====================
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = document.getElementById('usernameInput').value.trim();
+      const rawUser = document.getElementById('usernameInput').value.trim();
       const password = document.getElementById('appPassInput').value;
       const errEl = document.getElementById('loginError');
       const btn = document.getElementById('loginBtn');
 
       errEl.classList.add('hidden');
+
+      // Converte automaticamente a matrícula (ex: 202603) para 202603@idepelomundo.local
+      const emailToAuth = rawUser.includes('@')
+        ? rawUser.toLowerCase()
+        : `${rawUser}${MATRICULA_DOMAIN}`.toLowerCase();
+
       btn.disabled = true;
       btn.innerHTML = '<span>Entrando...</span>';
 
       try {
-        await signInWithEmailAndPassword(auth, email, password);
+        await signInWithEmailAndPassword(auth, emailToAuth, password);
       } catch (err) {
-        errEl.textContent = 'E-mail ou senha inválidos. Verifique seus dados e tente novamente.';
+        errEl.textContent = 'Matrícula ou senha inválidos. Verifique seus dados e tente novamente.';
         errEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
@@ -484,7 +595,12 @@
     onAuthStateChanged(auth, (user) => {
       if (user) {
         state.user = user;
-        state.username = user.displayName || user.email || 'Usuário';
+        const emailLower = (user.email || '').toLowerCase();
+        // Exibe apenas o número da matrícula se o login usar o domínio interno
+        const displayLabel = emailLower.endsWith(MATRICULA_DOMAIN)
+          ? `Matrícula ${emailLower.replace(MATRICULA_DOMAIN, '')}`
+          : (user.displayName || user.email || 'Usuário');
+        state.username = displayLabel;
         const badge = document.getElementById('loggedUserBadge');
         if (badge) badge.textContent = state.username;
 
@@ -508,10 +624,14 @@
       state.unsubConfig = onSnapshot(
         configDocRef(),
         (snap) => {
-          state.caixaInicial = snap.exists() ? Number(snap.data().caixaInicial || 0) : 0;
-          state.sheetsUrl = snap.exists() ? String(snap.data().sheetsUrl || '') : '';
+          const data = snap.exists() ? snap.data() : {};
+          state.caixaInicial = Number(data.caixaInicial || 0);
+          state.budgets = data.budgets || {};
+          state.adminEmails = Array.isArray(data.adminEmails) ? data.adminEmails.map(e => String(e).toLowerCase().trim()).filter(Boolean) : [];
           updateSyncTimestamp();
           renderSummary();
+          renderBudgets();
+          renderTransactions();
         },
         (err) => {
           console.error('Erro ao ler configuração:', err);
@@ -528,12 +648,26 @@
           updateSyncTimestamp();
           populateMonthFilter();
           renderSummary();
+          renderBudgets();
           renderCharts();
           renderTransactions();
         },
         (err) => {
           console.error('Erro ao ler lançamentos:', err);
           showToast('Erro ao sincronizar lançamentos.', 'error');
+        }
+      );
+
+      state.unsubAudit = onSnapshot(
+        auditColRef(),
+        (snapshot) => {
+          const logs = [];
+          snapshot.forEach((d) => logs.push({ id: d.id, ...d.data() }));
+          state.auditLogs = logs.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 40);
+          renderAuditLogs();
+        },
+        (err) => {
+          console.warn('Erro ao ler auditoria:', err);
         }
       );
     }
@@ -563,6 +697,7 @@
 
     window.onMonthFilterChange = function () {
       renderSummary();
+      renderBudgets();
       renderCharts();
       renderTransactions();
     };
@@ -573,16 +708,32 @@
       let totalOutAll = 0;
       let totalInFiltered = 0;
       let totalOutFiltered = 0;
+      let pendingCount = 0;
+
+      const wallets = {
+        'Conta Bancária': 0,
+        'Dinheiro Físico': 0,
+        'Reserva': 0
+      };
 
       state.transactions.forEach(t => {
         const val = Number(t.valor || 0);
+        const status = t.status || 'Pago';
+        const wallet = t.wallet || 'Conta Bancária';
         const matchesMonth = monthFilter === 'all' || (t.data && t.data.startsWith(monthFilter));
+
+        if (status === 'Pendente') {
+          if (matchesMonth) pendingCount++;
+          return;
+        }
 
         if (t.tipo === 'Entrada') {
           totalInAll += val;
+          if (wallets[wallet] !== undefined) wallets[wallet] += val;
           if (matchesMonth) totalInFiltered += val;
         } else {
           totalOutAll += val;
+          if (wallets[wallet] !== undefined) wallets[wallet] -= val;
           if (matchesMonth) totalOutFiltered += val;
         }
       });
@@ -592,6 +743,95 @@
       document.getElementById('totalInVal').textContent = formatBRL(totalInFiltered);
       document.getElementById('totalOutVal').textContent = formatBRL(totalOutFiltered);
       document.getElementById('totalBalanceVal').textContent = formatBRL(saldoTotal);
+
+      const wb = document.getElementById('walletBancoVal');
+      const wd = document.getElementById('walletDinheiroVal');
+      const wr = document.getElementById('walletReservaVal');
+      if (wb) wb.textContent = formatBRL(state.caixaInicial + wallets['Conta Bancária']);
+      if (wd) wd.textContent = formatBRL(wallets['Dinheiro Físico']);
+      if (wr) wr.textContent = formatBRL(wallets['Reserva']);
+
+      const pBar = document.getElementById('pendingSummaryBar');
+      const pVal = document.getElementById('pendingSummaryVal');
+      if (pBar && pVal) {
+        if (pendingCount > 0) {
+          pBar.classList.remove('hidden');
+          pVal.textContent = `${pendingCount} pendente(s)`;
+        } else {
+          pBar.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderBudgets() {
+      const section = document.getElementById('budgetSection');
+      const container = document.getElementById('budgetBars');
+      const periodLabel = document.getElementById('budgetPeriodLabel');
+      if (!section || !container) return;
+
+      const entries = Object.entries(state.budgets || {}).filter(([, limit]) => Number(limit) > 0);
+      if (entries.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      const monthFilter = document.getElementById('monthFilter')?.value || 'all';
+      if (periodLabel) {
+        periodLabel.textContent = monthFilter === 'all' ? 'Todos os meses' : monthFilter;
+      }
+
+      const spent = {};
+      state.transactions
+        .filter(t => t.tipo === 'Saída' && (t.status || 'Pago') === 'Pago')
+        .filter(t => monthFilter === 'all' || (t.data && t.data.startsWith(monthFilter)))
+        .forEach(t => {
+          const cat = t.categoria || 'Outros';
+          spent[cat] = (spent[cat] || 0) + Number(t.valor || 0);
+        });
+
+      section.classList.remove('hidden');
+      container.innerHTML = entries.map(([cat, limit]) => {
+        const used = spent[cat] || 0;
+        const pct = Math.min(100, Math.round((used / Number(limit)) * 100));
+        const isOver = used > Number(limit);
+        const isWarn = !isOver && pct >= 80;
+        const barColor = isOver ? 'bg-rose-600' : (isWarn ? 'bg-amber-500' : 'bg-emerald-500');
+
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700">${escapeHtml(cat)}</span>
+              <span class="${isOver ? 'text-rose-600 font-bold' : 'text-slate-500'}">${formatBRL(used)} / ${formatBRL(limit)} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAuditLogs() {
+      const container = document.getElementById('auditLogList');
+      if (!container) return;
+      if (!state.auditLogs || state.auditLogs.length === 0) {
+        container.innerHTML = `<div class="text-slate-400 text-center py-3">Nenhuma ação registrada ainda.</div>`;
+        return;
+      }
+      container.innerHTML = state.auditLogs.map(log => {
+        const dt = log.createdAt ? new Date(log.createdAt) : null;
+        const when = dt ? `${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : '';
+        return `
+          <div class="p-2.5 bg-slate-50 border border-slate-100 rounded-xl">
+            <div class="flex items-center justify-between font-semibold text-slate-700">
+              <span>${escapeHtml(log.action)}</span>
+              <span class="text-[10px] text-slate-400">${when}</span>
+            </div>
+            <div class="text-slate-500 mt-0.5">${escapeHtml(log.details)}</div>
+            <div class="text-[10px] text-blue-700 mt-0.5">Por: ${escapeHtml(log.userName || log.userEmail)}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     // ==================== GRÁFICOS (CHART.JS) ====================
@@ -602,6 +842,7 @@
       const catTotals = {};
 
       state.transactions
+        .filter(t => (t.status || 'Pago') === 'Pago')
         .filter(t => monthFilter === 'all' || (t.data && t.data.startsWith(monthFilter)))
         .forEach(t => {
           const val = Number(t.valor || 0);
@@ -683,11 +924,15 @@
     window.exportCSV = function () {
       const monthFilter = document.getElementById('monthFilter')?.value || 'all';
       const typeFilter = document.getElementById('typeFilter')?.value || 'all';
+      const walletFilter = document.getElementById('walletFilter')?.value || 'all';
+      const statusFilter = document.getElementById('statusFilter')?.value || 'all';
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
 
       const filtered = state.transactions
         .filter(t => monthFilter === 'all' || (t.data && t.data.startsWith(monthFilter)))
         .filter(t => typeFilter === 'all' || t.tipo === typeFilter)
+        .filter(t => walletFilter === 'all' || (t.wallet || 'Conta Bancária') === walletFilter)
+        .filter(t => statusFilter === 'all' || (t.status || 'Pago') === statusFilter)
         .filter(t => !q || `${t.objetivo} ${t.categoria} ${t.respRegistro} ${t.respSolicitacao}`.toLowerCase().includes(q))
         .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
 
@@ -696,10 +941,12 @@
         return;
       }
 
-      const header = ['Data', 'Tipo', 'Valor', 'Objetivo', 'Categoria', 'Resp. Registro', 'Resp. Solicitacao', 'Comprovante'];
+      const header = ['Data', 'Tipo', 'Status', 'Conta/Carteira', 'Valor', 'Objetivo', 'Categoria', 'Resp. Registro', 'Resp. Solicitacao', 'Comprovante'];
       const rows = filtered.map(t => [
         t.data || '',
         t.tipo || '',
+        t.status || 'Pago',
+        t.wallet || 'Conta Bancária',
         String(Number(t.valor || 0)).replace('.', ','),
         `"${String(t.objetivo || '').replace(/"/g, '""')}"`,
         t.categoria || '',
@@ -726,11 +973,15 @@
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       const filter = document.getElementById('typeFilter').value;
       const monthFilter = document.getElementById('monthFilter')?.value || 'all';
+      const walletFilter = document.getElementById('walletFilter')?.value || 'all';
+      const statusFilter = document.getElementById('statusFilter')?.value || 'all';
       const listEl = document.getElementById('txList');
 
       const filtered = state.transactions
         .filter(t => monthFilter === 'all' || (t.data && t.data.startsWith(monthFilter)))
         .filter(t => filter === 'all' || t.tipo === filter)
+        .filter(t => walletFilter === 'all' || (t.wallet || 'Conta Bancária') === walletFilter)
+        .filter(t => statusFilter === 'all' || (t.status || 'Pago') === statusFilter)
         .filter(t => !q || `${t.objetivo} ${t.categoria} ${t.respRegistro} ${t.respSolicitacao}`.toLowerCase().includes(q))
         .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
 
@@ -741,34 +992,44 @@
         return;
       }
 
+      const canManage = isAdmin();
+
       listEl.innerHTML = filtered.map(t => {
         const isIn = t.tipo === 'Entrada';
+        const isPending = (t.status || 'Pago') === 'Pendente';
+        const walletLabel = t.wallet || 'Conta Bancária';
         const dateParts = (t.data || '').split('-');
         const dateFmt = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` : t.data;
         const safeUrl = t.comprovanteUrl && /^https?:\/\//i.test(t.comprovanteUrl) ? t.comprovanteUrl : '';
 
         return `
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center gap-3">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border ${isPending ? 'border-amber-200 bg-amber-50/40' : 'border-slate-100'} flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isIn ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">
               <i data-lucide="${isIn ? 'arrow-down-left' : 'arrow-up-right'}" class="w-5 h-5"></i>
             </div>
             <div class="flex-1 min-w-0">
-              <div class="font-bold text-sm text-slate-800 truncate">${escapeHtml(t.objetivo)}</div>
+              <div class="font-bold text-sm text-slate-800 truncate flex items-center gap-1.5">
+                <span>${escapeHtml(t.objetivo)}</span>
+                ${isPending ? `<span class="px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded font-bold uppercase">Pendente</span>` : ''}
+              </div>
               <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>${dateFmt}</span>
                 <span class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600 font-medium">${escapeHtml(t.categoria)}</span>
+                <span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-700 rounded font-medium">${escapeHtml(walletLabel)}</span>
                 <span>Por: ${escapeHtml(t.respRegistro)}</span>
                 ${safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded font-semibold"><i data-lucide="paperclip" class="w-3 h-3"></i> Comprovante</a>` : ''}
               </div>
             </div>
             <div class="text-right shrink-0">
-              <div class="font-extrabold text-sm ${isIn ? 'text-emerald-600' : 'text-rose-600'}">
+              <div class="font-extrabold text-sm ${isPending ? 'text-amber-700' : (isIn ? 'text-emerald-600' : 'text-rose-600')}">
                 ${isIn ? '+' : '-'} ${formatBRL(t.valor)}
               </div>
+              ${canManage ? `
               <div class="flex items-center justify-end gap-1 mt-1 no-print">
                 <button onclick="openTxModal('${t.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button onclick="openDeleteModal('${t.id}', '${escapeHtml(t.objetivo)}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
+              ` : ''}
             </div>
           </div>
         `;
@@ -793,6 +1054,10 @@
     window.openTxModal = function (editId = null) {
       document.getElementById('txForm').reset();
       if (editId) {
+        if (!isAdmin()) {
+          showToast('Apenas Administradores podem editar lançamentos.', 'error');
+          return;
+        }
         const t = state.transactions.find(x => x.id === editId);
         if (!t) return;
         document.getElementById('txModalTitle').textContent = 'Editar Lançamento';
@@ -802,6 +1067,8 @@
         document.getElementById('txValor').value = t.valor;
         document.getElementById('txObjetivo').value = t.objetivo;
         document.getElementById('txCategoria').value = t.categoria;
+        document.getElementById('txWallet').value = t.wallet || 'Conta Bancária';
+        document.getElementById('txStatus').value = t.status || 'Pago';
         document.getElementById('txRespReg').value = t.respRegistro;
         document.getElementById('txRespSol').value = t.respSolicitacao === 'Não se aplica' ? '' : t.respSolicitacao;
         document.getElementById('txComprovante').value = t.comprovanteUrl || '';
@@ -810,6 +1077,8 @@
         document.getElementById('txId').value = '';
         window.setTxType('Entrada');
         document.getElementById('txData').value = new Date().toISOString().split('T')[0];
+        document.getElementById('txWallet').value = 'Conta Bancária';
+        document.getElementById('txStatus').value = 'Pago';
         document.getElementById('txRespReg').value = state.username || '';
         document.getElementById('txComprovante').value = '';
       }
@@ -825,7 +1094,12 @@
       e.preventDefault();
       if (!state.user) return;
       const btn = document.getElementById('saveTxBtn');
-      const txId = document.getElementById('txId').value || ('tx-' + Date.now());
+      const existingId = document.getElementById('txId').value;
+      const txId = existingId || ('tx-' + Date.now());
+      const objetivo = document.getElementById('txObjetivo').value.trim();
+      const valor = Number(document.getElementById('txValor').value);
+      const status = document.getElementById('txStatus').value;
+      const wallet = document.getElementById('txWallet').value;
 
       btn.disabled = true;
       btn.textContent = 'Salvando...';
@@ -834,18 +1108,23 @@
         await setDoc(txDocRef(txId), {
           data: document.getElementById('txData').value,
           tipo: state.currentType,
-          valor: Number(document.getElementById('txValor').value),
-          objetivo: document.getElementById('txObjetivo').value.trim(),
+          valor,
+          objetivo,
           categoria: document.getElementById('txCategoria').value,
+          wallet,
+          status,
           respRegistro: document.getElementById('txRespReg').value.trim(),
           respSolicitacao: document.getElementById('txRespSol').value.trim() || 'Não se aplica',
           comprovanteUrl: document.getElementById('txComprovante').value.trim(),
           updatedBy: state.user.uid,
           updatedAt: new Date().toISOString()
         });
+        await addAuditLog(
+          existingId ? 'Lançamento editado' : 'Novo lançamento',
+          `${state.currentType} de ${formatBRL(valor)} — ${objetivo} (${wallet}, ${status})`
+        );
         window.closeTxModal();
         showToast('Lançamento salvo no Firebase!');
-        window.syncToGoogleSheets(true);
       } catch (err) {
         showToast(err.message || 'Erro ao salvar lançamento.', 'error');
       } finally {
@@ -856,6 +1135,10 @@
 
     // ==================== EXCLUSÃO ====================
     window.openDeleteModal = function (id, desc) {
+      if (!isAdmin()) {
+        showToast('Apenas Administradores podem excluir lançamentos.', 'error');
+        return;
+      }
       state.deletingId = id;
       document.getElementById('deleteDesc').textContent = `Remover "${desc}"?`;
       document.getElementById('deleteModal').classList.remove('hidden');
@@ -869,12 +1152,16 @@
     window.confirmDelete = async function () {
       if (!state.user || !state.deletingId) return;
       const btn = document.getElementById('confirmDelBtn');
+      const targetTx = state.transactions.find(x => x.id === state.deletingId);
       btn.disabled = true;
       try {
         await deleteDoc(txDocRef(state.deletingId));
+        await addAuditLog(
+          'Lançamento excluído',
+          targetTx ? `${targetTx.tipo} de ${formatBRL(targetTx.valor)} — ${targetTx.objetivo}` : `ID ${state.deletingId}`
+        );
         window.closeDeleteModal();
         showToast('Lançamento excluído!');
-        window.syncToGoogleSheets(true);
       } catch (err) {
         showToast(err.message || 'Erro ao excluir', 'error');
       } finally {
@@ -885,7 +1172,13 @@
     // ==================== CONFIGURAÇÕES ====================
     window.openSettingsModal = function () {
       document.getElementById('setCaixaVal').value = state.caixaInicial;
-      document.getElementById('setSheetsUrl').value = state.sheetsUrl || '';
+      document.getElementById('budgetTransporte').value = state.budgets?.['Transporte'] || '';
+      document.getElementById('budgetAlimentacao').value = state.budgets?.['Alimentação'] || '';
+      document.getElementById('budgetHospedagem').value = state.budgets?.['Hospedagem'] || '';
+      document.getElementById('budgetMaterial').value = state.budgets?.['Material'] || '';
+      document.getElementById('budgetOutros').value = state.budgets?.['Outros'] || '';
+      document.getElementById('setAdminEmails').value = (state.adminEmails || []).join(', ');
+      renderAuditLogs();
       document.getElementById('settingsModal').classList.remove('hidden');
       lucide.createIcons();
     };
@@ -893,59 +1186,46 @@
       document.getElementById('settingsModal').classList.add('hidden');
     };
 
-    window.syncToGoogleSheets = async function (silent = false) {
-      if (!state.sheetsUrl) {
-        if (!silent) {
-          showToast('Configure a URL da Planilha em Configurações.', 'error');
-          window.openSettingsModal();
-        }
+    window.saveBudgets = async function () {
+      if (!state.user) return;
+      if (!isAdmin()) {
+        showToast('Apenas Administradores podem alterar metas.', 'error');
         return;
       }
-      const btn = document.getElementById('syncSheetsBtn');
-      const originalHtml = btn ? btn.innerHTML : '';
-      if (btn && !silent) {
-        btn.disabled = true;
-        btn.innerHTML = '<span>Enviando...</span>';
-      }
-
+      const budgets = {
+        'Transporte': Number(document.getElementById('budgetTransporte').value || 0),
+        'Alimentação': Number(document.getElementById('budgetAlimentacao').value || 0),
+        'Hospedagem': Number(document.getElementById('budgetHospedagem').value || 0),
+        'Material': Number(document.getElementById('budgetMaterial').value || 0),
+        'Outros': Number(document.getElementById('budgetOutros').value || 0)
+      };
       try {
-        const sorted = [...state.transactions].sort((a, b) => (a.data || '').localeCompare(b.data || ''));
-        await fetch(state.sheetsUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            caixaInicial: state.caixaInicial,
-            transactions: sorted
-          })
-        });
-        if (!silent) {
-          showToast('Planilha Google atualizada com sucesso!');
-        }
+        await setDoc(configDocRef(), { budgets, updatedAt: new Date().toISOString() }, { merge: true });
+        state.budgets = budgets;
+        await addAuditLog('Metas atualizadas', 'Orçamentos mensais por categoria salvos');
+        renderBudgets();
+        showToast('Metas de orçamento salvas!');
       } catch (err) {
-        if (!silent) {
-          showToast('Erro ao enviar para a planilha.', 'error');
-        }
-      } finally {
-        if (btn && !silent) {
-          btn.disabled = false;
-          btn.innerHTML = originalHtml;
-          lucide.createIcons();
-        }
+        showToast(err.message || 'Erro ao salvar metas', 'error');
       }
     };
 
-    window.updateCaixaInicial = async function () {
+    window.saveAdminEmails = async function () {
       if (!state.user) return;
-      const val = Number(document.getElementById('setCaixaVal').value);
+      if (!isAdmin()) {
+        showToast('Apenas Administradores podem alterar permissões.', 'error');
+        return;
+      }
+      const raw = document.getElementById('setAdminEmails').value || '';
+      const adminEmails = raw.split(',').map(e => e.toLowerCase().trim()).filter(Boolean);
       try {
-        await setDoc(configDocRef(), { caixaInicial: val, updatedAt: new Date().toISOString() }, { merge: true });
-        state.caixaInicial = val;
-        showToast('Caixa inicial atualizado!');
-        window.closeSettingsModal();
-        window.syncToGoogleSheets(true);
+        await setDoc(configDocRef(), { adminEmails, updatedAt: new Date().toISOString() }, { merge: true });
+        state.adminEmails = adminEmails;
+        await addAuditLog('Permissões atualizadas', adminEmails.length ? `Admins: ${adminEmails.join(', ')}` : 'Todos com acesso total');
+        renderTransactions();
+        showToast('Permissões salvas!');
       } catch (err) {
-        showToast(err.message || 'Erro ao atualizar caixa base', 'error');
+        showToast(err.message || 'Erro ao salvar permissões', 'error');
       }
     };
 
