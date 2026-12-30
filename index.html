@@ -317,9 +317,16 @@
 
         <!-- Integração com Planilha Modelo (Google Sheets) -->
         <div class="space-y-2.5">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Planilha Modelo (Google Sheets)</h4>
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Planilha Modelo (Google Sheets)</h4>
+            <a href="https://docs.google.com/spreadsheets/d/1KJn9FLEOXj9nQdrtoVT9VBncte2YlHwodpN0OReXaFo/edit" target="_blank" rel="noopener noreferrer"
+              class="text-[11px] font-semibold text-green-700 hover:underline flex items-center gap-1">
+              <i data-lucide="external-link" class="w-3 h-3"></i> Abrir Planilha
+            </a>
+          </div>
           <input type="url" id="setSheetsUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-green-600">
           <button onclick="saveSheetsUrl()" class="w-full py-2.5 bg-green-700 hover:bg-green-800 text-white text-sm font-semibold rounded-xl">Salvar URL da Planilha</button>
+          <p class="text-[11px] text-slate-400">Com a URL salva, a planilha é atualizada automaticamente ao salvar, editar ou excluir lançamentos.</p>
         </div>
 
         <hr class="border-slate-100">
@@ -838,6 +845,7 @@
         });
         window.closeTxModal();
         showToast('Lançamento salvo no Firebase!');
+        window.syncToGoogleSheets(true);
       } catch (err) {
         showToast(err.message || 'Erro ao salvar lançamento.', 'error');
       } finally {
@@ -866,6 +874,7 @@
         await deleteDoc(txDocRef(state.deletingId));
         window.closeDeleteModal();
         showToast('Lançamento excluído!');
+        window.syncToGoogleSheets(true);
       } catch (err) {
         showToast(err.message || 'Erro ao excluir', 'error');
       } finally {
@@ -884,28 +893,20 @@
       document.getElementById('settingsModal').classList.add('hidden');
     };
 
-    window.saveSheetsUrl = async function () {
-      if (!state.user) return;
-      const url = document.getElementById('setSheetsUrl').value.trim();
-      try {
-        await setDoc(configDocRef(), { sheetsUrl: url, updatedAt: new Date().toISOString() }, { merge: true });
-        state.sheetsUrl = url;
-        showToast('URL da Planilha salva!');
-      } catch (err) {
-        showToast(err.message || 'Erro ao salvar URL da planilha', 'error');
-      }
-    };
-
-    window.syncToGoogleSheets = async function () {
+    window.syncToGoogleSheets = async function (silent = false) {
       if (!state.sheetsUrl) {
-        showToast('Configure a URL da Planilha em Configurações.', 'error');
-        window.openSettingsModal();
+        if (!silent) {
+          showToast('Configure a URL da Planilha em Configurações.', 'error');
+          window.openSettingsModal();
+        }
         return;
       }
       const btn = document.getElementById('syncSheetsBtn');
-      const originalHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span>Enviando...</span>';
+      const originalHtml = btn ? btn.innerHTML : '';
+      if (btn && !silent) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Enviando...</span>';
+      }
 
       try {
         const sorted = [...state.transactions].sort((a, b) => (a.data || '').localeCompare(b.data || ''));
@@ -918,13 +919,19 @@
             transactions: sorted
           })
         });
-        showToast('Planilha Google atualizada com sucesso!');
+        if (!silent) {
+          showToast('Planilha Google atualizada com sucesso!');
+        }
       } catch (err) {
-        showToast('Erro ao enviar para a planilha.', 'error');
+        if (!silent) {
+          showToast('Erro ao enviar para a planilha.', 'error');
+        }
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-        lucide.createIcons();
+        if (btn && !silent) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+          lucide.createIcons();
+        }
       }
     };
 
@@ -933,8 +940,10 @@
       const val = Number(document.getElementById('setCaixaVal').value);
       try {
         await setDoc(configDocRef(), { caixaInicial: val, updatedAt: new Date().toISOString() }, { merge: true });
+        state.caixaInicial = val;
         showToast('Caixa inicial atualizado!');
         window.closeSettingsModal();
+        window.syncToGoogleSheets(true);
       } catch (err) {
         showToast(err.message || 'Erro ao atualizar caixa base', 'error');
       }
