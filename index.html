@@ -200,22 +200,6 @@
           </div>
         </div>
 
-        <!-- Saldo por Carteira / Conta -->
-        <div class="grid grid-cols-3 gap-2 pt-4 mt-4 border-t border-white/15 text-center">
-          <div class="bg-white/10 rounded-xl p-2">
-            <div class="text-[10px] text-blue-200 uppercase font-semibold">Conta Bancária</div>
-            <div class="text-xs sm:text-sm font-bold mt-0.5" id="walletBancoVal">R$ 0,00</div>
-          </div>
-          <div class="bg-white/10 rounded-xl p-2">
-            <div class="text-[10px] text-blue-200 uppercase font-semibold">Dinheiro Físico</div>
-            <div class="text-xs sm:text-sm font-bold mt-0.5" id="walletDinheiroVal">R$ 0,00</div>
-          </div>
-          <div class="bg-white/10 rounded-xl p-2">
-            <div class="text-[10px] text-blue-200 uppercase font-semibold">Reserva</div>
-            <div class="text-xs sm:text-sm font-bold mt-0.5" id="walletReservaVal">R$ 0,00</div>
-          </div>
-        </div>
-
         <!-- Resumo de Pendentes -->
         <div id="pendingSummaryBar" class="hidden mt-3 pt-3 border-t border-white/15 flex items-center justify-between text-[11px] text-amber-200">
           <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Lançamentos Pendentes (não alteram o saldo):</span>
@@ -605,6 +589,16 @@
       'Reserva': 'Reserva'
     };
 
+    const MATRICULA_DOMAIN = '@idepelomundo.local';
+    const MATRICULA_NAMES = {
+      '202601': 'Jonathas Matheus',
+      '202602': 'Adriel Jacobina',
+      '202603': 'Ismael Kainã'
+    };
+
+    let barChartInstance = null;
+    let pieChartInstance = null;
+
     // Estado Global
     let state = {
       user: null,
@@ -623,6 +617,30 @@
       unsubConfig: null,
       unsubAudit: null
     };
+
+    function isAdmin() {
+      if (!state.user) return false;
+      if (!state.adminEmails || state.adminEmails.length === 0) return true;
+      const email = (state.user.email || '').toLowerCase();
+      return state.adminEmails.includes(email);
+    }
+
+    async function addAuditLog(action, details) {
+      if (!state.user) return;
+      const id = 'log-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      try {
+        await setDoc(auditDocRef(id), {
+          action,
+          details,
+          userEmail: state.user.email || '',
+          userName: state.username || '',
+          createdAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.warn('Erro ao gravar log de auditoria:', err);
+      }
+    }
+
     function isMonthLocked(dateStr) {
       if (!dateStr || dateStr.length < 7) return false;
       const ym = dateStr.slice(0, 7);
@@ -1420,6 +1438,30 @@
         showToast('Caixa inicial atualizado!');
       } catch (err) {
         showToast(err.message || 'Erro ao atualizar caixa base', 'error');
+      }
+    };
+
+    window.saveBudgets = async function () {
+      if (!state.user) return;
+      if (!isAdmin()) {
+        showToast('Apenas Administradores podem alterar metas de orçamento.', 'error');
+        return;
+      }
+      const budgets = {
+        'Transporte': Number(document.getElementById('budgetTransporte').value || 0),
+        'Alimentação': Number(document.getElementById('budgetAlimentacao').value || 0),
+        'Hospedagem': Number(document.getElementById('budgetHospedagem').value || 0),
+        'Material': Number(document.getElementById('budgetMaterial').value || 0),
+        'Outros': Number(document.getElementById('budgetOutros').value || 0)
+      };
+      try {
+        await setDoc(configDocRef(), { budgets, updatedAt: new Date().toISOString() }, { merge: true });
+        state.budgets = budgets;
+        await addAuditLog('Metas atualizadas', 'Limites mensais de orçamento salvos');
+        renderBudgets();
+        showToast('Metas de orçamento salvas!');
+      } catch (err) {
+        showToast(err.message || 'Erro ao salvar metas', 'error');
       }
     };
 
