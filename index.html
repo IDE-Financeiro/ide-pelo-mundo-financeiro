@@ -54,13 +54,13 @@
       <form id="loginForm" class="space-y-4">
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Usuário</label>
-          <input type="text" id="usernameInput" required autocomplete="username" placeholder="Digite seu nome de usuário"
+          <input type="text" id="usernameInput" required autocomplete="username" inputmode="numeric" placeholder="Digite seu usuário"
             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition">
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Senha de Acesso</label>
-          <input type="password" id="appPassInput" required autocomplete="current-password" placeholder="Digite a senha do app"
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Senha</label>
+          <input type="password" id="appPassInput" required autocomplete="current-password" placeholder="Digite sua senha"
             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition">
         </div>
 
@@ -285,6 +285,33 @@
           <input type="password" id="newTxPass" placeholder="Nova senha (mín. 6 caracteres)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
           <button onclick="changeTxPass()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-xl">Salvar Nova Senha de Transação</button>
         </div>
+
+        <hr class="border-slate-100">
+
+        <!-- Gerenciamento de Usuários (Apenas com Senha de Transação) -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i> Cadastrar Usuários Autorizados
+          </h4>
+          <div id="usersAdminLock" class="space-y-2.5">
+            <p class="text-[11px] text-slate-500">Área restrita. Informe a Senha de Transação para cadastrar ou remover usuários.</p>
+            <input type="password" id="usersAdminPass" placeholder="Senha de Transação" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+            <button onclick="unlockUsersAdmin()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-xl">Desbloquear Cadastro</button>
+          </div>
+          <div id="usersAdminPanel" class="hidden space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="newUserMatricula" inputmode="numeric" placeholder="Matrícula (ex: 202603)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+              <input type="text" id="newUserPassword" placeholder="Senha individual" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="newUserInput" placeholder="Nome completo do usuário" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+              <button onclick="addAuthorizedUser()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shrink-0">Adicionar</button>
+            </div>
+            <div id="authorizedUsersList" class="space-y-1.5 max-h-40 overflow-y-auto">
+              <!-- Lista de usuários -->
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -298,11 +325,30 @@
     // URL Oficial do Servidor (Google Apps Script)
     const API_URL = 'https://script.google.com/macros/s/AKfycbxg7u88fPtjo6t6hC7jPFgytaoZoyYynGClumPIj59i5V0xVSEkOKhQNDpBbSgt8rEYRQ/exec';
 
+    // Usuários iniciais pré-cadastrados (Matrícula -> Nome e Senha Individual)
+    const DEFAULT_USERS = [
+      { matricula: '202601', nome: 'Ismael Kainã', senha: 'Ide#IK26!74' },
+      { matricula: '202602', nome: 'Adriel Jacobina', senha: 'Ide#AJ26!89' },
+      { matricula: '202603', nome: 'Jonathas Matheus', senha: 'Ide#JM26!42' }
+    ];
+
+    function loadAuthorizedUsers() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('ipm_users_list_v3') || 'null');
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch (e) {}
+      localStorage.setItem('ipm_users_list_v3', JSON.stringify(DEFAULT_USERS));
+      return [...DEFAULT_USERS];
+    }
+
     // Estado Global
     let state = {
       apiUrl: API_URL,
       username: localStorage.getItem('ipm_username') || '',
+      matricula: localStorage.getItem('ipm_matricula') || '',
       appPass: sessionStorage.getItem('ipm_app_pass') || '',
+      authorizedUsers: loadAuthorizedUsers(),
+      usersAdminUnlocked: false,
       caixaInicial: 0,
       transactions: [],
       currentType: 'Entrada',
@@ -312,8 +358,8 @@
     // Inicialização
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      if (state.username) {
-        document.getElementById('usernameInput').value = state.username;
+      if (state.matricula) {
+        document.getElementById('usernameInput').value = state.matricula;
       }
       if (state.apiUrl && state.appPass && state.username) {
         fetchState(true);
@@ -338,12 +384,19 @@
 
     // Comunicação com a API Google Apps Script
     async function apiCall(payload) {
-      const res = await fetch(state.apiUrl, {
-        method: 'POST',
-        redirect: 'follow', // Necessário para acompanhar o redirecionamento do Google Apps Script
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Evita preflight CORS no GAS
-        body: JSON.stringify(payload)
-      });
+      let res;
+      try {
+        res = await fetch(state.apiUrl, {
+          method: 'POST',
+          mode: 'cors',
+          credentials: 'omit', // Evita conflito quando há múltiplas contas Google logadas
+          redirect: 'follow',  // Acompanha o redirecionamento interno do Apps Script
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Evita preflight CORS
+          body: JSON.stringify(payload)
+        });
+      } catch (networkErr) {
+        throw new Error('Bloqueio de conexão (CORS/Rede). No Apps Script, confirme se a implantação está como "Qualquer pessoa" e faça uma Nova Implantação se necessário.');
+      }
       if (!res.ok) {
         throw new Error(`Erro HTTP ${res.status} ao conectar com a planilha.`);
       }
@@ -358,13 +411,21 @@
     // Login
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const username = document.getElementById('usernameInput').value.trim();
+      const matricula = document.getElementById('usernameInput').value.trim();
       const pass = document.getElementById('appPassInput').value;
       const errBox = document.getElementById('loginError');
       const btn = document.getElementById('loginBtn');
 
-      if (!username) {
-        errBox.textContent = 'Informe seu nome de usuário.';
+      if (!matricula) {
+        errBox.textContent = 'Informe sua matrícula.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      // Valida matrícula e senha individual do usuário
+      const foundUser = state.authorizedUsers.find(u => u.matricula === matricula && u.senha === pass);
+      if (!foundUser) {
+        errBox.textContent = 'Matrícula ou senha individual incorretos.';
         errBox.classList.remove('hidden');
         return;
       }
@@ -374,14 +435,16 @@
       btn.innerHTML = '<span>Conectando...</span>';
 
       state.apiUrl = API_URL;
-      state.username = username;
+      state.matricula = foundUser.matricula;
+      state.username = foundUser.nome;
       state.appPass = pass;
 
       try {
-        const data = await apiCall({ action: 'read', user: username, appPass: pass });
+        const data = await apiCall({ action: 'read', user: foundUser.nome, appPass: pass });
         if (!data.ok) throw new Error(data.error || 'Erro ao autenticar');
 
-        localStorage.setItem('ipm_username', username);
+        localStorage.setItem('ipm_matricula', foundUser.matricula);
+        localStorage.setItem('ipm_username', foundUser.nome);
         sessionStorage.setItem('ipm_app_pass', pass);
         applyState(data);
         document.getElementById('loginScreen').classList.add('hidden');
@@ -613,10 +676,83 @@
     // Configurações
     function openSettingsModal() {
       document.getElementById('setCaixaVal').value = state.caixaInicial;
+      state.usersAdminUnlocked = false;
+      document.getElementById('usersAdminLock').classList.remove('hidden');
+      document.getElementById('usersAdminPanel').classList.add('hidden');
+      document.getElementById('usersAdminPass').value = '';
       document.getElementById('settingsModal').classList.remove('hidden');
+      lucide.createIcons();
     }
     function closeSettingsModal() {
       document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    // Cadastro de Usuários (Protegido pela Senha de Transação)
+    async function unlockUsersAdmin() {
+      const pass = document.getElementById('usersAdminPass').value;
+      if (!pass) return showToast('Digite a senha de transação', 'error');
+      // Valida a senha de transação chamando o servidor sem alterar dados
+      try {
+        const data = await apiCall({ action: 'validateTxPass', appPass: state.appPass, txPass: pass });
+        if (data && data.code === 'AUTH_TX') {
+          return showToast('Senha de transação incorreta.', 'error');
+        }
+        state.usersAdminUnlocked = true;
+        document.getElementById('usersAdminLock').classList.add('hidden');
+        document.getElementById('usersAdminPanel').classList.remove('hidden');
+        renderAuthorizedUsers();
+      } catch (err) {
+        showToast('Erro ao validar senha.', 'error');
+      }
+    }
+
+    function renderAuthorizedUsers() {
+      const container = document.getElementById('authorizedUsersList');
+      container.innerHTML = state.authorizedUsers.map((u, idx) => `
+        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl text-sm">
+          <div>
+            <div class="font-bold text-slate-800">${escapeHtml(u.nome)}</div>
+            <div class="text-[11px] text-slate-500">Matrícula: <span class="font-mono font-semibold text-blue-900">${escapeHtml(u.matricula)}</span></div>
+          </div>
+          ${state.authorizedUsers.length > 1 ? `
+            <button onclick="removeAuthorizedUser(${idx})" class="text-red-500 hover:text-red-700 p-1" title="Remover">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          ` : '<span class="text-[10px] text-slate-400">Principal</span>'}
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function addAuthorizedUser() {
+      const matInput = document.getElementById('newUserMatricula');
+      const passInput = document.getElementById('newUserPassword');
+      const nameInput = document.getElementById('newUserInput');
+      const matricula = matInput.value.trim();
+      const senha = passInput.value.trim();
+      const nome = nameInput.value.trim();
+
+      if (!matricula || !nome || !senha) {
+        return showToast('Preencha matrícula, nome e senha.', 'error');
+      }
+      if (state.authorizedUsers.some(u => u.matricula === matricula)) {
+        return showToast('Esta matrícula já está cadastrada.', 'error');
+      }
+      state.authorizedUsers.push({ matricula, nome, senha });
+      localStorage.setItem('ipm_users_list_v3', JSON.stringify(state.authorizedUsers));
+      matInput.value = '';
+      passInput.value = '';
+      nameInput.value = '';
+      renderAuthorizedUsers();
+      showToast(`Usuário "${nome}" (${matricula}) cadastrado!`);
+    }
+
+    function removeAuthorizedUser(idx) {
+      if (state.authorizedUsers.length <= 1) return;
+      const removed = state.authorizedUsers.splice(idx, 1)[0];
+      localStorage.setItem('ipm_users_list_v3', JSON.stringify(state.authorizedUsers));
+      renderAuthorizedUsers();
+      showToast(`Usuário "${removed.nome}" removido.`);
     }
 
     async function updateCaixaInicial() {
