@@ -53,8 +53,8 @@
 
       <form id="loginForm" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Usuário</label>
-          <input type="text" id="usernameInput" required autocomplete="username" inputmode="numeric" placeholder="Digite seu usuário"
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">E-mail</label>
+          <input type="email" id="usernameInput" required autocomplete="email" placeholder="Digite seu e-mail"
             class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition">
         </div>
 
@@ -72,7 +72,7 @@
           <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </button>
       </form>
-      <p class="text-[11px] text-center text-slate-400">Os dados são sincronizados em tempo real com a planilha oficial.</p>
+      <p class="text-[11px] text-center text-slate-400">Autenticação segura e sincronização em tempo real via Firebase.</p>
     </div>
   </div>
 
@@ -321,50 +321,138 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script>
-    // URL Oficial do Servidor (Google Apps Script)
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxg7u88fPtjo6t6hC7jPFgytaoZoyYynGClumPIj59i5V0xVSEkOKhQNDpBbSgt8rEYRQ/exec';
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      deleteDoc,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Usuários iniciais pré-cadastrados (Matrícula -> Nome e Senha Individual)
-    const DEFAULT_USERS = [
-      { matricula: '202601', nome: 'Ismael Kainã', senha: 'Ide#IK26!74' },
-      { matricula: '202602', nome: 'Adriel Jacobina', senha: 'Ide#AJ26!89' },
-      { matricula: '202603', nome: 'Jonathas Matheus', senha: 'Ide#JM26!42' }
-    ];
+    // ==================== CONFIGURAÇÃO DO FIREBASE ====================
+    const defaultFirebaseConfig = {
+      apiKey: "AIzaSyAYoLOA1S0DK7TFw--14P_5j1I2HagBglk",
+      authDomain: "ide-pelo-mundo-financeiro.firebaseapp.com",
+      projectId: "ide-pelo-mundo-financeiro",
+      storageBucket: "ide-pelo-mundo-financeiro.firebasestorage.app",
+      messagingSenderId: "921541550584",
+      appId: "1:921541550584:web:cd4e43071a20c46d27b60d"
+    };
 
-    function loadAuthorizedUsers() {
-      try {
-        const saved = JSON.parse(localStorage.getItem('ipm_users_list_v3') || 'null');
-        if (Array.isArray(saved) && saved.length > 0) return saved;
-      } catch (e) {}
-      localStorage.setItem('ipm_users_list_v3', JSON.stringify(DEFAULT_USERS));
-      return [...DEFAULT_USERS];
-    }
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : defaultFirebaseConfig;
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'ide-pelo-mundo';
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Caminhos padronizados do Firestore
+    const configDocRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'config', 'geral');
+    const txColRef = () => collection(db, 'artifacts', appId, 'public', 'data', 'lancamentos');
+    const txDocRef = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'lancamentos', id);
 
     // Estado Global
     let state = {
-      apiUrl: API_URL,
-      username: localStorage.getItem('ipm_username') || '',
-      matricula: localStorage.getItem('ipm_matricula') || '',
-      appPass: sessionStorage.getItem('ipm_app_pass') || '',
-      authorizedUsers: loadAuthorizedUsers(),
-      usersAdminUnlocked: false,
+      user: null,
+      username: '',
       caixaInicial: 0,
       transactions: [],
       currentType: 'Entrada',
-      deletingId: null
+      deletingId: null,
+      unsubTx: null,
+      unsubConfig: null
     };
 
-    // Inicialização
+    // Inicialização de ícones
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      if (state.matricula) {
-        document.getElementById('usernameInput').value = state.matricula;
-      }
-      if (state.apiUrl && state.appPass && state.username) {
-        fetchState(true);
+    });
+
+    // Observador de Autenticação do Firebase
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        state.user = user;
+        state.username = user.displayName || user.email || 'Usuário';
+        const badge = document.getElementById('loggedUserBadge');
+        if (badge) badge.textContent = state.username;
+
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('appScreen').classList.remove('hidden');
+        startRealtimeSync();
+      } else {
+        stopRealtimeSync();
+        state.user = null;
+        state.username = '';
+        document.getElementById('appScreen').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
       }
     });
+
+    function startRealtimeSync() {
+      stopRealtimeSync();
+      if (!state.user) return;
+
+      // Escuta Caixa Inicial em tempo real
+      state.unsubConfig = onSnapshot(
+        configDocRef(),
+        (snap) => {
+          if (snap.exists()) {
+            state.caixaInicial = Number(snap.data().caixaInicial || 0);
+          } else {
+            state.caixaInicial = 0;
+          }
+          updateSyncTimestamp();
+          renderSummary();
+        },
+        (err) => {
+          console.error('Erro ao ler configuração:', err);
+          showToast('Erro ao sincronizar saldo base.', 'error');
+        }
+      );
+
+      // Escuta Lançamentos em tempo real
+      state.unsubTx = onSnapshot(
+        txColRef(),
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          state.transactions = list;
+          updateSyncTimestamp();
+          renderSummary();
+          renderTransactions();
+        },
+        (err) => {
+          console.error('Erro ao ler lançamentos:', err);
+          showToast('Erro ao sincronizar lançamentos.', 'error');
+        }
+      );
+    }
+
+    function stopRealtimeSync() {
+      if (state.unsubTx) { state.unsubTx(); state.unsubTx = null; }
+      if (state.unsubConfig) { state.unsubConfig(); state.unsubConfig = null; }
+    }
+
+    function updateSyncTimestamp() {
+      const now = new Date();
+      const el = document.getElementById('lastSyncText');
+      if (el) el.textContent = `Ao vivo • ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    }
 
     // Utilitário de Toast (Substitui alert)
     function showToast(msg, type = 'success') {
@@ -382,75 +470,37 @@
       return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
-    // Comunicação com a API Google Apps Script
-    async function apiCall(payload) {
-      let res;
-      try {
-        res = await fetch(state.apiUrl, {
-          method: 'POST',
-          mode: 'cors',
-          credentials: 'omit', // Evita conflito quando há múltiplas contas Google logadas
-          redirect: 'follow',  // Acompanha o redirecionamento interno do Apps Script
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Evita preflight CORS
-          body: JSON.stringify(payload)
-        });
-      } catch (networkErr) {
-        throw new Error('Bloqueio de conexão (CORS/Rede). No Apps Script, confirme se a implantação está como "Qualquer pessoa" e faça uma Nova Implantação se necessário.');
-      }
-      if (!res.ok) {
-        throw new Error(`Erro HTTP ${res.status} ao conectar com a planilha.`);
-      }
-      const text = await res.text();
-      try {
-        return JSON.parse(text);
-      } catch (e) {
-        throw new Error('O servidor não retornou JSON. Verifique se a URL termina em /exec e se o acesso está como "Qualquer pessoa".');
-      }
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
     }
 
-    // Login
+    // Login com E-mail e Senha (Firebase Auth)
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const matricula = document.getElementById('usernameInput').value.trim();
+      const email = document.getElementById('usernameInput').value.trim();
       const pass = document.getElementById('appPassInput').value;
       const errBox = document.getElementById('loginError');
       const btn = document.getElementById('loginBtn');
-
-      if (!matricula) {
-        errBox.textContent = 'Informe sua matrícula.';
-        errBox.classList.remove('hidden');
-        return;
-      }
-
-      // Valida matrícula e senha individual do usuário
-      const foundUser = state.authorizedUsers.find(u => u.matricula === matricula && u.senha === pass);
-      if (!foundUser) {
-        errBox.textContent = 'Matrícula ou senha individual incorretos.';
-        errBox.classList.remove('hidden');
-        return;
-      }
 
       errBox.classList.add('hidden');
       btn.disabled = true;
       btn.innerHTML = '<span>Conectando...</span>';
 
-      state.apiUrl = API_URL;
-      state.matricula = foundUser.matricula;
-      state.username = foundUser.nome;
-      state.appPass = pass;
-
       try {
-        const data = await apiCall({ action: 'read', user: foundUser.nome, appPass: pass });
-        if (!data.ok) throw new Error(data.error || 'Erro ao autenticar');
-
-        localStorage.setItem('ipm_matricula', foundUser.matricula);
-        localStorage.setItem('ipm_username', foundUser.nome);
-        sessionStorage.setItem('ipm_app_pass', pass);
-        applyState(data);
-        document.getElementById('loginScreen').classList.add('hidden');
-        document.getElementById('appScreen').classList.remove('hidden');
+        await signInWithEmailAndPassword(auth, email, pass);
+        document.getElementById('appPassInput').value = '';
       } catch (err) {
-        errBox.textContent = err.message || 'Falha na conexão. Verifique a URL e sua internet.';
+        let msg = 'Falha ao entrar. Verifique seu e-mail e senha.';
+        if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+          msg = 'E-mail ou senha incorretos.';
+        } else if (err.code === 'auth/invalid-email') {
+          msg = 'Formato de e-mail inválido.';
+        } else if (err.code === 'auth/too-many-requests') {
+          msg = 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+        } else if (err.code === 'auth/configuration-not-found') {
+          msg = 'Ative o provedor "E-mail/senha" em Authentication no Console do Firebase.';
+        }
+        errBox.textContent = msg;
         errBox.classList.remove('hidden');
       } finally {
         btn.disabled = false;
@@ -459,40 +509,16 @@
       }
     });
 
-    // Sincronizar Dados
-    async function fetchState(silent = false) {
+    // Botão Atualizar (feedback visual)
+    window.fetchState = function () {
       const icon = document.getElementById('syncIcon');
-      if (icon) icon.classList.add('animate-spin');
-      try {
-        const data = await apiCall({ action: 'read', appPass: state.appPass });
-        if (!data.ok) {
-          if (data.code === 'AUTH_APP') logout();
-          throw new Error(data.error);
-        }
-        applyState(data);
-        if (silent) {
-          document.getElementById('loginScreen').classList.add('hidden');
-          document.getElementById('appScreen').classList.remove('hidden');
-        }
-      } catch (err) {
-        if (!silent) showToast(err.message || 'Erro ao sincronizar', 'error');
-      } finally {
-        if (icon) icon.classList.remove('animate-spin');
+      if (icon) {
+        icon.classList.add('animate-spin');
+        setTimeout(() => icon.classList.remove('animate-spin'), 600);
       }
-    }
-
-    function applyState(data) {
-      state.caixaInicial = Number(data.caixaInicial || 0);
-      state.transactions = Array.isArray(data.transactions) ? data.transactions : [];
-      
-      const badge = document.getElementById('loggedUserBadge');
-      if (badge) badge.textContent = state.username || 'Usuário';
-
-      const now = new Date();
-      document.getElementById('lastSyncText').textContent = `Atualizado às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
       renderSummary();
       renderTransactions();
-    }
+    };
 
     function renderSummary() {
       let totalIn = 0;
@@ -508,7 +534,7 @@
       document.getElementById('totalBalanceVal').textContent = formatBRL(saldo);
     }
 
-    function renderTransactions() {
+    window.renderTransactions = function () {
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       const filter = document.getElementById('typeFilter').value;
       const listEl = document.getElementById('txList');
@@ -556,14 +582,10 @@
         `;
       }).join('');
       lucide.createIcons();
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
-    }
+    };
 
     // Modal Novo / Editar Lançamento
-    function setTxType(type) {
+    window.setTxType = function (type) {
       state.currentType = type;
       const bIn = document.getElementById('btnEntrada');
       const bOut = document.getElementById('btnSaida');
@@ -574,9 +596,9 @@
         bOut.className = 'py-2.5 text-sm font-bold rounded-lg bg-rose-600 text-white shadow transition';
         bIn.className = 'py-2.5 text-sm font-bold rounded-lg text-slate-600 transition';
       }
-    }
+    };
 
-    function openTxModal(editId = null) {
+    window.openTxModal = function (editId = null) {
       document.getElementById('txForm').reset();
       document.getElementById('txPassInput').value = '';
       if (editId) {
@@ -584,7 +606,7 @@
         if (!t) return;
         document.getElementById('txModalTitle').textContent = 'Editar Lançamento';
         document.getElementById('txId').value = t.id;
-        setTxType(t.tipo);
+        window.setTxType(t.tipo);
         document.getElementById('txData').value = t.data;
         document.getElementById('txValor').value = t.valor;
         document.getElementById('txObjetivo').value = t.objetivo;
@@ -594,48 +616,42 @@
       } else {
         document.getElementById('txModalTitle').textContent = 'Novo Lançamento';
         document.getElementById('txId').value = '';
-        setTxType('Entrada');
+        window.setTxType('Entrada');
         document.getElementById('txData').value = new Date().toISOString().split('T')[0];
         document.getElementById('txRespReg').value = state.username || '';
       }
       document.getElementById('txModal').classList.remove('hidden');
-    }
+    };
 
-    function closeTxModal() {
+    window.closeTxModal = function () {
       document.getElementById('txModal').classList.add('hidden');
-    }
+    };
 
     document.getElementById('txForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!state.user) return;
       const btn = document.getElementById('saveTxBtn');
       const txId = document.getElementById('txId').value || ('tx-' + Date.now());
-      const txPass = document.getElementById('txPassInput').value;
 
       btn.disabled = true;
       btn.textContent = 'Salvando...';
 
       try {
-        const data = await apiCall({
-          action: 'upsert',
-          appPass: state.appPass,
-          txPass: txPass,
-          tx: {
-            id: txId,
-            data: document.getElementById('txData').value,
-            tipo: state.currentType,
-            valor: Number(document.getElementById('txValor').value),
-            objetivo: document.getElementById('txObjetivo').value.trim(),
-            categoria: document.getElementById('txCategoria').value,
-            respRegistro: document.getElementById('txRespReg').value.trim(),
-            respSolicitacao: document.getElementById('txRespSol').value.trim() || 'Não se aplica'
-          }
+        await setDoc(txDocRef(txId), {
+          data: document.getElementById('txData').value,
+          tipo: state.currentType,
+          valor: Number(document.getElementById('txValor').value),
+          objetivo: document.getElementById('txObjetivo').value.trim(),
+          categoria: document.getElementById('txCategoria').value,
+          respRegistro: document.getElementById('txRespReg').value.trim(),
+          respSolicitacao: document.getElementById('txRespSol').value.trim() || 'Não se aplica',
+          updatedBy: state.user.uid,
+          updatedAt: new Date().toISOString()
         });
-        if (!data.ok) throw new Error(data.error);
-        applyState(data);
-        closeTxModal();
-        showToast('Lançamento salvo com sucesso!');
+        window.closeTxModal();
+        showToast('Lançamento salvo no Firebase!');
       } catch (err) {
-        showToast(err.message || 'Erro ao salvar', 'error');
+        showToast(err.message || 'Erro ao salvar lançamento.', 'error');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Salvar Lançamento';
@@ -643,161 +659,62 @@
     });
 
     // Exclusão
-    function openDeleteModal(id, desc) {
+    window.openDeleteModal = function (id, desc) {
       state.deletingId = id;
       document.getElementById('deleteDesc').textContent = `Remover "${desc}"?`;
       document.getElementById('deleteTxPass').value = '';
       document.getElementById('deleteModal').classList.remove('hidden');
-    }
+    };
 
-    function closeDeleteModal() {
+    window.closeDeleteModal = function () {
       state.deletingId = null;
       document.getElementById('deleteModal').classList.add('hidden');
-    }
+    };
 
-    async function confirmDelete() {
-      const pass = document.getElementById('deleteTxPass').value;
-      if (!pass) return showToast('Digite a senha de transação', 'error');
+    window.confirmDelete = async function () {
+      if (!state.user || !state.deletingId) return;
       const btn = document.getElementById('confirmDelBtn');
       btn.disabled = true;
       try {
-        const data = await apiCall({ action: 'delete', appPass: state.appPass, txPass: pass, id: state.deletingId });
-        if (!data.ok) throw new Error(data.error);
-        applyState(data);
-        closeDeleteModal();
+        await deleteDoc(txDocRef(state.deletingId));
+        window.closeDeleteModal();
         showToast('Lançamento excluído!');
       } catch (err) {
         showToast(err.message || 'Erro ao excluir', 'error');
       } finally {
         btn.disabled = false;
       }
-    }
+    };
 
     // Configurações
-    function openSettingsModal() {
+    window.openSettingsModal = function () {
       document.getElementById('setCaixaVal').value = state.caixaInicial;
-      state.usersAdminUnlocked = false;
-      document.getElementById('usersAdminLock').classList.remove('hidden');
-      document.getElementById('usersAdminPanel').classList.add('hidden');
-      document.getElementById('usersAdminPass').value = '';
       document.getElementById('settingsModal').classList.remove('hidden');
       lucide.createIcons();
-    }
-    function closeSettingsModal() {
+    };
+    window.closeSettingsModal = function () {
       document.getElementById('settingsModal').classList.add('hidden');
-    }
+    };
 
-    // Cadastro de Usuários (Protegido pela Senha de Transação)
-    async function unlockUsersAdmin() {
-      const pass = document.getElementById('usersAdminPass').value;
-      if (!pass) return showToast('Digite a senha de transação', 'error');
-      // Valida a senha de transação chamando o servidor sem alterar dados
-      try {
-        const data = await apiCall({ action: 'validateTxPass', appPass: state.appPass, txPass: pass });
-        if (data && data.code === 'AUTH_TX') {
-          return showToast('Senha de transação incorreta.', 'error');
-        }
-        state.usersAdminUnlocked = true;
-        document.getElementById('usersAdminLock').classList.add('hidden');
-        document.getElementById('usersAdminPanel').classList.remove('hidden');
-        renderAuthorizedUsers();
-      } catch (err) {
-        showToast('Erro ao validar senha.', 'error');
-      }
-    }
-
-    function renderAuthorizedUsers() {
-      const container = document.getElementById('authorizedUsersList');
-      container.innerHTML = state.authorizedUsers.map((u, idx) => `
-        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl text-sm">
-          <div>
-            <div class="font-bold text-slate-800">${escapeHtml(u.nome)}</div>
-            <div class="text-[11px] text-slate-500">Matrícula: <span class="font-mono font-semibold text-blue-900">${escapeHtml(u.matricula)}</span></div>
-          </div>
-          ${state.authorizedUsers.length > 1 ? `
-            <button onclick="removeAuthorizedUser(${idx})" class="text-red-500 hover:text-red-700 p-1" title="Remover">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
-          ` : '<span class="text-[10px] text-slate-400">Principal</span>'}
-        </div>
-      `).join('');
-      lucide.createIcons();
-    }
-
-    function addAuthorizedUser() {
-      const matInput = document.getElementById('newUserMatricula');
-      const passInput = document.getElementById('newUserPassword');
-      const nameInput = document.getElementById('newUserInput');
-      const matricula = matInput.value.trim();
-      const senha = passInput.value.trim();
-      const nome = nameInput.value.trim();
-
-      if (!matricula || !nome || !senha) {
-        return showToast('Preencha matrícula, nome e senha.', 'error');
-      }
-      if (state.authorizedUsers.some(u => u.matricula === matricula)) {
-        return showToast('Esta matrícula já está cadastrada.', 'error');
-      }
-      state.authorizedUsers.push({ matricula, nome, senha });
-      localStorage.setItem('ipm_users_list_v3', JSON.stringify(state.authorizedUsers));
-      matInput.value = '';
-      passInput.value = '';
-      nameInput.value = '';
-      renderAuthorizedUsers();
-      showToast(`Usuário "${nome}" (${matricula}) cadastrado!`);
-    }
-
-    function removeAuthorizedUser(idx) {
-      if (state.authorizedUsers.length <= 1) return;
-      const removed = state.authorizedUsers.splice(idx, 1)[0];
-      localStorage.setItem('ipm_users_list_v3', JSON.stringify(state.authorizedUsers));
-      renderAuthorizedUsers();
-      showToast(`Usuário "${removed.nome}" removido.`);
-    }
-
-    async function updateCaixaInicial() {
+    window.updateCaixaInicial = async function () {
+      if (!state.user) return;
       const val = Number(document.getElementById('setCaixaVal').value);
-      const pass = document.getElementById('setCaixaPass').value;
       try {
-        const data = await apiCall({ action: 'setCaixa', appPass: state.appPass, txPass: pass, caixaInicial: val });
-        if (!data.ok) throw new Error(data.error);
-        applyState(data);
+        await setDoc(configDocRef(), { caixaInicial: val, updatedAt: new Date().toISOString() }, { merge: true });
         showToast('Caixa inicial atualizado!');
-        closeSettingsModal();
-      } catch (err) { showToast(err.message, 'error'); }
-    }
+        window.closeSettingsModal();
+      } catch (err) {
+        showToast(err.message || 'Erro ao atualizar caixa base', 'error');
+      }
+    };
 
-    async function changeAppPass() {
-      const newPass = document.getElementById('newAppPass').value;
+    window.logout = async function () {
       try {
-        const data = await apiCall({ action: 'changeAppPassword', appPass: state.appPass, newPass });
-        if (!data.ok) throw new Error(data.error);
-        state.appPass = newPass;
-        sessionStorage.setItem('ipm_app_pass', newPass);
-        document.getElementById('newAppPass').value = '';
-        showToast('Senha de acesso alterada!');
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function changeTxPass() {
-      const curPass = document.getElementById('curTxPassForChange').value;
-      const newPass = document.getElementById('newTxPass').value;
-      try {
-        const data = await apiCall({ action: 'changeTxPassword', appPass: state.appPass, txPass: curPass, newPass });
-        if (!data.ok) throw new Error(data.error);
-        document.getElementById('curTxPassForChange').value = '';
-        document.getElementById('newTxPass').value = '';
-        showToast('Senha de transação alterada!');
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    function logout() {
-      sessionStorage.removeItem('ipm_app_pass');
-      state.appPass = '';
-      document.getElementById('appScreen').classList.add('hidden');
-      document.getElementById('loginScreen').classList.remove('hidden');
-      document.getElementById('appPassInput').value = '';
-    }
+        await signOut(auth);
+      } catch (err) {
+        showToast('Erro ao sair', 'error');
+      }
+    };
   </script>
 </body>
 </html>
