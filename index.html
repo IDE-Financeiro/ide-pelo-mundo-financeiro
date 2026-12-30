@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Ide Pelo Mundo - Financeiro</title>
+  <title>IDE PELO MUNDO - Financeiro</title>
   
   <!-- Configurações PWA para iOS e Android (App na tela inicial) -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -50,6 +50,47 @@
         padding-bottom: 0 !important;
       }
     }
+    /* Modo Escuro (Dark Mode) */
+    body.dark-mode {
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+    body.dark-mode .bg-white {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark-mode .bg-slate-50 {
+      background-color: #0f172a !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark-mode .bg-slate-100 {
+      background-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark-mode .border-slate-100,
+    body.dark-mode .border-slate-200 {
+      border-color: #334155 !important;
+    }
+    body.dark-mode .text-slate-900,
+    body.dark-mode .text-slate-800,
+    body.dark-mode .text-slate-700 {
+      color: #f1f5f9 !important;
+    }
+    body.dark-mode .text-slate-600,
+    body.dark-mode .text-slate-500 {
+      color: #94a3b8 !important;
+    }
+    body.dark-mode input,
+    body.dark-mode select {
+      background-color: #0f172a !important;
+      color: #f1f5f9 !important;
+      border-color: #334155 !important;
+    }
+    /* Ocultar valores financeiros (Privacidade) */
+    body.privacy-mode .money-val {
+      filter: blur(7px);
+      user-select: none;
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
@@ -61,7 +102,7 @@
         <div class="w-16 h-16 bg-blue-900 text-white rounded-2xl mx-auto flex items-center justify-center shadow-lg shadow-blue-900/30">
           <i data-lucide="wallet" class="w-8 h-8"></i>
         </div>
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Ide Pelo Mundo</h1>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight uppercase">IDE PELO MUNDO</h1>
         <p class="text-sm text-slate-500">Controle Financeiro Seguro</p>
       </div>
 
@@ -97,10 +138,13 @@
     <header class="bg-blue-900 text-white pt-safe sticky top-0 z-30 shadow-md">
       <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
         <div>
-          <h1 class="text-lg font-bold leading-tight">Ide Pelo Mundo</h1>
+          <h1 class="text-lg font-bold leading-tight uppercase">IDE PELO MUNDO</h1>
           <p class="text-xs text-blue-200"><span id="loggedUserBadge" class="font-semibold text-white"></span> • <span id="lastSyncText">Sincronizado</span></p>
         </div>
         <div class="flex items-center gap-2">
+          <button onclick="togglePrivacyMode()" class="p-2.5 bg-blue-800 hover:bg-blue-700 rounded-xl transition" title="Ocultar / Mostrar valores">
+            <i data-lucide="eye" class="w-4 h-4" id="privacyIcon"></i>
+          </button>
           <button onclick="fetchState()" class="p-2.5 bg-blue-800 hover:bg-blue-700 rounded-xl transition" title="Atualizar">
             <i data-lucide="refresh-cw" class="w-4 h-4" id="syncIcon"></i>
           </button>
@@ -121,22 +165,38 @@
       <section class="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 rounded-3xl p-6 text-white shadow-xl">
         <div class="flex items-center justify-between mb-1">
           <span class="text-xs font-medium text-blue-200 uppercase tracking-wider">Saldo Total em Caixa</span>
-          <span class="text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">Base: <span id="baseCashVal">R$ 0,00</span></span>
+          <span class="text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">Base: <span id="baseCashVal" class="money-val">R$ 0,00</span></span>
         </div>
-        <div class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-5" id="totalBalanceVal">R$ 0,00</div>
+        <div class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-5 money-val" id="totalBalanceVal">R$ 0,00</div>
         
         <div class="grid grid-cols-2 gap-3 pt-4 border-t border-white/15">
           <div class="bg-white/10 rounded-2xl p-3">
             <div class="flex items-center gap-1.5 text-emerald-300 text-xs font-semibold mb-1">
               <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Entradas (Pagas)
             </div>
-            <div class="text-base sm:text-lg font-bold" id="totalInVal">R$ 0,00</div>
+            <div class="text-base sm:text-lg font-bold money-val" id="totalInVal">R$ 0,00</div>
           </div>
           <div class="bg-white/10 rounded-2xl p-3">
             <div class="flex items-center gap-1.5 text-rose-300 text-xs font-semibold mb-1">
               <i data-lucide="trending-down" class="w-3.5 h-3.5"></i> Saídas (Pagas)
             </div>
-            <div class="text-base sm:text-lg font-bold" id="totalOutVal">R$ 0,00</div>
+            <div class="text-base sm:text-lg font-bold money-val" id="totalOutVal">R$ 0,00</div>
+          </div>
+        </div>
+
+        <!-- Saldo por Carteira / Conta -->
+        <div class="grid grid-cols-3 gap-2 pt-4 mt-4 border-t border-white/15 text-center">
+          <div class="bg-white/10 rounded-xl p-2">
+            <div class="text-[10px] text-blue-200 uppercase font-semibold truncate" id="walletBancoLabel">Conta Bancária</div>
+            <div class="text-xs sm:text-sm font-bold mt-0.5 money-val" id="walletBancoVal">R$ 0,00</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2">
+            <div class="text-[10px] text-blue-200 uppercase font-semibold truncate" id="walletDinheiroLabel">Dinheiro Físico</div>
+            <div class="text-xs sm:text-sm font-bold mt-0.5 money-val" id="walletDinheiroVal">R$ 0,00</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2">
+            <div class="text-[10px] text-blue-200 uppercase font-semibold truncate" id="walletReservaLabel">Reserva</div>
+            <div class="text-xs sm:text-sm font-bold mt-0.5 money-val" id="walletReservaVal">R$ 0,00</div>
           </div>
         </div>
 
@@ -400,6 +460,86 @@
         </div>
 
         <hr class="border-slate-100">
+
+        <!-- 1. Gerenciar Categorias Personalizadas -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Categorias Personalizadas</h4>
+          <div class="flex gap-2">
+            <input type="text" id="newCategoryInput" placeholder="Nova categoria (ex: Missões)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+            <button onclick="addCustomCategory()" class="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-xl">Adicionar</button>
+          </div>
+          <div id="customCategoriesList" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <!-- 2. Gerenciar Nomes das Contas / Carteiras -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Nomes das Contas / Carteiras</h4>
+          <div class="space-y-2">
+            <input type="text" id="walletNameBanco" placeholder="Nome da Conta Bancária" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+            <input type="text" id="walletNameDinheiro" placeholder="Nome do Dinheiro Físico" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+            <input type="text" id="walletNameReserva" placeholder="Nome da Reserva" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+          <button onclick="saveWalletNames()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-xl">Salvar Nomes das Contas</button>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <!-- 3. Fechamento de Mês (Bloquear edição) -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Fechamento de Mês (Bloquear Edição)</h4>
+          <p class="text-[11px] text-slate-400">Meses fechados não permitem novos lançamentos, edições ou exclusões.</p>
+          <div class="flex gap-2">
+            <input type="month" id="lockMonthInput" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+            <button onclick="toggleLockMonth()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl">Trancar / Abrir</button>
+          </div>
+          <div id="lockedMonthsList" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <!-- 4. Preferências de Exibição (Visual) -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Preferências de Exibição</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="toggleDarkMode()" id="darkModeBtn" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5">
+              <i data-lucide="moon" class="w-3.5 h-3.5"></i> Modo Escuro
+            </button>
+            <button onclick="togglePrivacyMode()" id="privacyModeBtn" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5">
+              <i data-lucide="eye-off" class="w-3.5 h-3.5"></i> Ocultar Valores
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <!-- 5. Backup Completo em JSON -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Backup de Segurança</h4>
+          <button onclick="downloadJsonBackup()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i> Baixar Backup Geral (JSON)
+          </button>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <!-- 6. Alterar Minha Própria Senha -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Alterar Minha Senha</h4>
+          <input type="password" id="newPassInput" minlength="6" placeholder="Nova senha (mín. 6 caracteres)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-600">
+          <button onclick="changeMyPassword()" class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl">Atualizar Minha Senha</button>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <!-- Log de Auditoria -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Log de Auditoria (Recentes)</h4>
+          <div id="auditLogList" class="space-y-2 max-h-48 overflow-y-auto text-xs pr-1"></div>
+        </div>
+
+        <hr class="border-slate-100">
         <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-xs text-blue-800 space-y-1">
           <div class="font-bold flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Usuários e Senhas</div>
           <p>O cadastro de matrículas e senhas é feito <strong>exclusivamente no painel do Firebase Authentication</strong> no formato <code class="font-mono bg-blue-100 px-1 rounded">matricula@idepelomundo.local</code> — nenhum usuário pode ver ou alterar acessos pelo app.</p>
@@ -419,7 +559,8 @@
       getAuth,
       signInWithEmailAndPassword,
       onAuthStateChanged,
-      signOut
+      signOut,
+      updatePassword
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore,
@@ -457,8 +598,12 @@
     const auditColRef = () => collection(db, 'artifacts', appId, 'public', 'data', 'auditoria');
     const auditDocRef = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'auditoria', id);
 
-    // Domínio interno fixo para autenticação via matrícula no Firebase Auth
-    const MATRICULA_DOMAIN = '@idepelomundo.local';
+    const DEFAULT_CATEGORIES = ['Oferta', 'Doação', 'Transporte', 'Alimentação', 'Hospedagem', 'Material', 'Outros'];
+    const DEFAULT_WALLET_NAMES = {
+      'Conta Bancária': 'Conta Bancária',
+      'Dinheiro Físico': 'Dinheiro Físico',
+      'Reserva': 'Reserva'
+    };
 
     // Estado Global
     let state = {
@@ -467,6 +612,9 @@
       caixaInicial: 0,
       budgets: {},
       adminEmails: [],
+      customCategories: [...DEFAULT_CATEGORIES],
+      walletNames: { ...DEFAULT_WALLET_NAMES },
+      lockedMonths: [],
       auditLogs: [],
       transactions: [],
       currentType: 'Entrada',
@@ -475,31 +623,77 @@
       unsubConfig: null,
       unsubAudit: null
     };
-
-    let barChartInstance = null;
-    let pieChartInstance = null;
-
-    // ==================== FUNÇÕES AUXILIARES ====================
-    function isAdmin() {
-      if (!state.user) return false;
-      if (!state.adminEmails || state.adminEmails.length === 0) return true;
-      const email = (state.user.email || '').toLowerCase().trim();
-      return state.adminEmails.includes(email);
+    function isMonthLocked(dateStr) {
+      if (!dateStr || dateStr.length < 7) return false;
+      const ym = dateStr.slice(0, 7);
+      return Array.isArray(state.lockedMonths) && state.lockedMonths.includes(ym);
     }
 
-    async function addAuditLog(action, details) {
-      if (!state.user) return;
-      try {
-        const logId = 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-        await setDoc(auditDocRef(logId), {
-          action,
-          details,
-          userEmail: state.user.email || '',
-          userName: state.username || state.user.email || 'Usuário',
-          createdAt: new Date().toISOString()
-        });
-      } catch (err) {
-        console.warn('Falha ao gravar log de auditoria:', err);
+    function applyCategoriesAndWalletsUI() {
+      const cats = (state.customCategories && state.customCategories.length > 0) ? state.customCategories : DEFAULT_CATEGORIES;
+      const txCat = document.getElementById('txCategoria');
+      if (txCat) {
+        const prev = txCat.value;
+        txCat.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        if (cats.includes(prev)) txCat.value = prev;
+      }
+
+      const wn = state.walletNames || DEFAULT_WALLET_NAMES;
+      const lb = document.getElementById('walletBancoLabel');
+      const ld = document.getElementById('walletDinheiroLabel');
+      const lr = document.getElementById('walletReservaLabel');
+      if (lb) lb.textContent = wn['Conta Bancária'] || 'Conta Bancária';
+      if (ld) ld.textContent = wn['Dinheiro Físico'] || 'Dinheiro Físico';
+      if (lr) lr.textContent = wn['Reserva'] || 'Reserva';
+
+      const wFilter = document.getElementById('walletFilter');
+      if (wFilter) {
+        const prev = wFilter.value;
+        wFilter.innerHTML = `
+          <option value="all">Todas as contas</option>
+          <option value="Conta Bancária">${escapeHtml(wn['Conta Bancária'] || 'Conta Bancária')}</option>
+          <option value="Dinheiro Físico">${escapeHtml(wn['Dinheiro Físico'] || 'Dinheiro Físico')}</option>
+          <option value="Reserva">${escapeHtml(wn['Reserva'] || 'Reserva')}</option>
+        `;
+        wFilter.value = prev || 'all';
+      }
+
+      const txWallet = document.getElementById('txWallet');
+      if (txWallet) {
+        const prev = txWallet.value;
+        txWallet.innerHTML = `
+          <option value="Conta Bancária">${escapeHtml(wn['Conta Bancária'] || 'Conta Bancária')}</option>
+          <option value="Dinheiro Físico">${escapeHtml(wn['Dinheiro Físico'] || 'Dinheiro Físico')}</option>
+          <option value="Reserva">${escapeHtml(wn['Reserva'] || 'Reserva')}</option>
+        `;
+        txWallet.value = prev || 'Conta Bancária';
+      }
+    }
+
+    function renderSettingsLists() {
+      const catList = document.getElementById('customCategoriesList');
+      if (catList) {
+        const cats = (state.customCategories && state.customCategories.length > 0) ? state.customCategories : DEFAULT_CATEGORIES;
+        catList.innerHTML = cats.map(c => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-medium">
+            ${escapeHtml(c)}
+            <button type="button" onclick="removeCustomCategory('${escapeHtml(c)}')" class="text-slate-400 hover:text-red-600 ml-0.5">&times;</button>
+          </span>
+        `).join('');
+      }
+
+      const lockList = document.getElementById('lockedMonthsList');
+      if (lockList) {
+        const months = (state.lockedMonths || []).slice().sort((a, b) => b.localeCompare(a));
+        lockList.innerHTML = months.length === 0
+          ? `<span class="text-[11px] text-slate-400">Nenhum mês trancado.</span>`
+          : months.map(m => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-100 text-amber-800 rounded-lg text-xs font-semibold">
+              <i data-lucide="lock" class="w-3 h-3"></i> ${escapeHtml(m)}
+              <button type="button" onclick="unlockMonth('${escapeHtml(m)}')" class="text-amber-700 hover:text-red-700 ml-0.5">&times;</button>
+            </span>
+          `).join('');
+        lucide.createIcons();
       }
     }
 
@@ -596,10 +790,11 @@
       if (user) {
         state.user = user;
         const emailLower = (user.email || '').toLowerCase();
-        // Exibe apenas o número da matrícula se o login usar o domínio interno
-        const displayLabel = emailLower.endsWith(MATRICULA_DOMAIN)
-          ? `Matrícula ${emailLower.replace(MATRICULA_DOMAIN, '')}`
-          : (user.displayName || user.email || 'Usuário');
+        const matricula = emailLower.endsWith(MATRICULA_DOMAIN)
+          ? emailLower.replace(MATRICULA_DOMAIN, '')
+          : '';
+        // Exibe apenas o nome da pessoa vinculada à matrícula/e-mail
+        const displayLabel = user.displayName || MATRICULA_NAMES[matricula] || (user.email ? user.email.split('@')[0] : 'Usuário');
         state.username = displayLabel;
         const badge = document.getElementById('loggedUserBadge');
         if (badge) badge.textContent = state.username;
@@ -628,6 +823,11 @@
           state.caixaInicial = Number(data.caixaInicial || 0);
           state.budgets = data.budgets || {};
           state.adminEmails = Array.isArray(data.adminEmails) ? data.adminEmails.map(e => String(e).toLowerCase().trim()).filter(Boolean) : [];
+          state.customCategories = (Array.isArray(data.customCategories) && data.customCategories.length > 0) ? data.customCategories : [...DEFAULT_CATEGORIES];
+          state.walletNames = data.walletNames ? { ...DEFAULT_WALLET_NAMES, ...data.walletNames } : { ...DEFAULT_WALLET_NAMES };
+          state.lockedMonths = Array.isArray(data.lockedMonths) ? data.lockedMonths : [];
+          applyCategoriesAndWalletsUI();
+          renderSettingsLists();
           updateSyncTimestamp();
           renderSummary();
           renderBudgets();
@@ -997,7 +1197,9 @@
       listEl.innerHTML = filtered.map(t => {
         const isIn = t.tipo === 'Entrada';
         const isPending = (t.status || 'Pago') === 'Pendente';
-        const walletLabel = t.wallet || 'Conta Bancária';
+        const walletKey = t.wallet || 'Conta Bancária';
+        const walletLabel = (state.walletNames && state.walletNames[walletKey]) || walletKey;
+        const locked = isMonthLocked(t.data);
         const dateParts = (t.data || '').split('-');
         const dateFmt = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` : t.data;
         const safeUrl = t.comprovanteUrl && /^https?:\/\//i.test(t.comprovanteUrl) ? t.comprovanteUrl : '';
@@ -1011,6 +1213,7 @@
               <div class="font-bold text-sm text-slate-800 truncate flex items-center gap-1.5">
                 <span>${escapeHtml(t.objetivo)}</span>
                 ${isPending ? `<span class="px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded font-bold uppercase">Pendente</span>` : ''}
+                ${locked ? `<i data-lucide="lock" class="w-3 h-3 text-amber-600 shrink-0" title="Mês fechado"></i>` : ''}
               </div>
               <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>${dateFmt}</span>
@@ -1021,10 +1224,10 @@
               </div>
             </div>
             <div class="text-right shrink-0">
-              <div class="font-extrabold text-sm ${isPending ? 'text-amber-700' : (isIn ? 'text-emerald-600' : 'text-rose-600')}">
+              <div class="font-extrabold text-sm money-val ${isPending ? 'text-amber-700' : (isIn ? 'text-emerald-600' : 'text-rose-600')}">
                 ${isIn ? '+' : '-'} ${formatBRL(t.valor)}
               </div>
-              ${canManage ? `
+              ${canManage && !locked ? `
               <div class="flex items-center justify-end gap-1 mt-1 no-print">
                 <button onclick="openTxModal('${t.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button onclick="openDeleteModal('${t.id}', '${escapeHtml(t.objetivo)}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
@@ -1096,10 +1299,16 @@
       const btn = document.getElementById('saveTxBtn');
       const existingId = document.getElementById('txId').value;
       const txId = existingId || ('tx-' + Date.now());
+      const txDate = document.getElementById('txData').value;
       const objetivo = document.getElementById('txObjetivo').value.trim();
       const valor = Number(document.getElementById('txValor').value);
       const status = document.getElementById('txStatus').value;
       const wallet = document.getElementById('txWallet').value;
+
+      if (isMonthLocked(txDate)) {
+        showToast('Este mês está fechado e bloqueado para edições.', 'error');
+        return;
+      }
 
       btn.disabled = true;
       btn.textContent = 'Salvando...';
@@ -1153,6 +1362,11 @@
       if (!state.user || !state.deletingId) return;
       const btn = document.getElementById('confirmDelBtn');
       const targetTx = state.transactions.find(x => x.id === state.deletingId);
+      if (targetTx && isMonthLocked(targetTx.data)) {
+        showToast('Não é possível excluir: mês fechado.', 'error');
+        window.closeDeleteModal();
+        return;
+      }
       btn.disabled = true;
       try {
         await deleteDoc(txDocRef(state.deletingId));
@@ -1178,6 +1392,11 @@
       document.getElementById('budgetMaterial').value = state.budgets?.['Material'] || '';
       document.getElementById('budgetOutros').value = state.budgets?.['Outros'] || '';
       document.getElementById('setAdminEmails').value = (state.adminEmails || []).join(', ');
+      const wn = state.walletNames || DEFAULT_WALLET_NAMES;
+      document.getElementById('walletNameBanco').value = wn['Conta Bancária'] || '';
+      document.getElementById('walletNameDinheiro').value = wn['Dinheiro Físico'] || '';
+      document.getElementById('walletNameReserva').value = wn['Reserva'] || '';
+      renderSettingsLists();
       renderAuditLogs();
       document.getElementById('settingsModal').classList.remove('hidden');
       lucide.createIcons();
@@ -1186,27 +1405,198 @@
       document.getElementById('settingsModal').classList.add('hidden');
     };
 
-    window.saveBudgets = async function () {
+    window.updateCaixaInicial = async function () {
       if (!state.user) return;
       if (!isAdmin()) {
-        showToast('Apenas Administradores podem alterar metas.', 'error');
+        showToast('Apenas Administradores podem alterar o caixa inicial.', 'error');
         return;
       }
-      const budgets = {
-        'Transporte': Number(document.getElementById('budgetTransporte').value || 0),
-        'Alimentação': Number(document.getElementById('budgetAlimentacao').value || 0),
-        'Hospedagem': Number(document.getElementById('budgetHospedagem').value || 0),
-        'Material': Number(document.getElementById('budgetMaterial').value || 0),
-        'Outros': Number(document.getElementById('budgetOutros').value || 0)
+      const val = Number(document.getElementById('setCaixaVal').value || 0);
+      try {
+        await setDoc(configDocRef(), { caixaInicial: val, updatedAt: new Date().toISOString() }, { merge: true });
+        state.caixaInicial = val;
+        await addAuditLog('Caixa inicial atualizado', `Novo saldo base: ${formatBRL(val)}`);
+        renderSummary();
+        showToast('Caixa inicial atualizado!');
+      } catch (err) {
+        showToast(err.message || 'Erro ao atualizar caixa base', 'error');
+      }
+    };
+
+    window.addCustomCategory = async function () {
+      if (!state.user || !isAdmin()) {
+        showToast('Apenas Administradores podem alterar categorias.', 'error');
+        return;
+      }
+      const input = document.getElementById('newCategoryInput');
+      const name = input.value.trim();
+      if (!name) return;
+      const cats = [...(state.customCategories || DEFAULT_CATEGORIES)];
+      if (cats.includes(name)) {
+        showToast('Essa categoria já existe.', 'error');
+        return;
+      }
+      cats.push(name);
+      try {
+        await setDoc(configDocRef(), { customCategories: cats, updatedAt: new Date().toISOString() }, { merge: true });
+        state.customCategories = cats;
+        input.value = '';
+        applyCategoriesAndWalletsUI();
+        renderSettingsLists();
+        await addAuditLog('Categoria adicionada', name);
+        showToast('Categoria adicionada!');
+      } catch (err) {
+        showToast(err.message || 'Erro ao adicionar categoria', 'error');
+      }
+    };
+
+    window.removeCustomCategory = async function (name) {
+      if (!state.user || !isAdmin()) {
+        showToast('Apenas Administradores podem remover categorias.', 'error');
+        return;
+      }
+      const cats = (state.customCategories || DEFAULT_CATEGORIES).filter(c => c !== name);
+      if (cats.length === 0) {
+        showToast('Mantenha pelo menos uma categoria.', 'error');
+        return;
+      }
+      try {
+        await setDoc(configDocRef(), { customCategories: cats, updatedAt: new Date().toISOString() }, { merge: true });
+        state.customCategories = cats;
+        applyCategoriesAndWalletsUI();
+        renderSettingsLists();
+        await addAuditLog('Categoria removida', name);
+        showToast('Categoria removida!');
+      } catch (err) {
+        showToast(err.message || 'Erro ao remover categoria', 'error');
+      }
+    };
+
+    window.saveWalletNames = async function () {
+      if (!state.user || !isAdmin()) {
+        showToast('Apenas Administradores podem renomear carteiras.', 'error');
+        return;
+      }
+      const walletNames = {
+        'Conta Bancária': document.getElementById('walletNameBanco').value.trim() || 'Conta Bancária',
+        'Dinheiro Físico': document.getElementById('walletNameDinheiro').value.trim() || 'Dinheiro Físico',
+        'Reserva': document.getElementById('walletNameReserva').value.trim() || 'Reserva'
       };
       try {
-        await setDoc(configDocRef(), { budgets, updatedAt: new Date().toISOString() }, { merge: true });
-        state.budgets = budgets;
-        await addAuditLog('Metas atualizadas', 'Orçamentos mensais por categoria salvos');
-        renderBudgets();
-        showToast('Metas de orçamento salvas!');
+        await setDoc(configDocRef(), { walletNames, updatedAt: new Date().toISOString() }, { merge: true });
+        state.walletNames = walletNames;
+        applyCategoriesAndWalletsUI();
+        renderTransactions();
+        await addAuditLog('Carteiras renomeadas', `${walletNames['Conta Bancária']} / ${walletNames['Dinheiro Físico']} / ${walletNames['Reserva']}`);
+        showToast('Nomes das contas salvos!');
       } catch (err) {
-        showToast(err.message || 'Erro ao salvar metas', 'error');
+        showToast(err.message || 'Erro ao salvar nomes', 'error');
+      }
+    };
+
+    window.toggleLockMonth = async function () {
+      if (!state.user || !isAdmin()) {
+        showToast('Apenas Administradores podem fechar meses.', 'error');
+        return;
+      }
+      const ym = document.getElementById('lockMonthInput').value;
+      if (!ym) {
+        showToast('Selecione um mês primeiro.', 'error');
+        return;
+      }
+      let locked = [...(state.lockedMonths || [])];
+      const wasLocked = locked.includes(ym);
+      if (wasLocked) {
+        locked = locked.filter(m => m !== ym);
+      } else {
+        locked.push(ym);
+      }
+      try {
+        await setDoc(configDocRef(), { lockedMonths: locked, updatedAt: new Date().toISOString() }, { merge: true });
+        state.lockedMonths = locked;
+        renderSettingsLists();
+        renderTransactions();
+        await addAuditLog(wasLocked ? 'Mês reaberto' : 'Mês fechado', ym);
+        showToast(wasLocked ? `Mês ${ym} reaberto!` : `Mês ${ym} trancado!`);
+      } catch (err) {
+        showToast(err.message || 'Erro ao atualizar fechamento', 'error');
+      }
+    };
+
+    window.unlockMonth = async function (ym) {
+      document.getElementById('lockMonthInput').value = ym;
+      await window.toggleLockMonth();
+    };
+
+    window.toggleDarkMode = function () {
+      const isDark = document.body.classList.toggle('dark-mode');
+      const btn = document.getElementById('darkModeBtn');
+      if (btn) {
+        btn.innerHTML = isDark
+          ? '<i data-lucide="sun" class="w-3.5 h-3.5"></i> Modo Claro'
+          : '<i data-lucide="moon" class="w-3.5 h-3.5"></i> Modo Escuro';
+      }
+      lucide.createIcons();
+    };
+
+    window.togglePrivacyMode = function () {
+      const isPrivate = document.body.classList.toggle('privacy-mode');
+      const icon = document.getElementById('privacyIcon');
+      if (icon) icon.setAttribute('data-lucide', isPrivate ? 'eye-off' : 'eye');
+      const btn = document.getElementById('privacyModeBtn');
+      if (btn) {
+        btn.innerHTML = isPrivate
+          ? '<i data-lucide="eye" class="w-3.5 h-3.5"></i> Mostrar Valores'
+          : '<i data-lucide="eye-off" class="w-3.5 h-3.5"></i> Ocultar Valores';
+      }
+      lucide.createIcons();
+    };
+
+    window.downloadJsonBackup = function () {
+      const backup = {
+        app: 'IDE PELO MUNDO - Financeiro',
+        exportedAt: new Date().toISOString(),
+        config: {
+          caixaInicial: state.caixaInicial,
+          budgets: state.budgets,
+          adminEmails: state.adminEmails,
+          customCategories: state.customCategories,
+          walletNames: state.walletNames,
+          lockedMonths: state.lockedMonths
+        },
+        transactions: state.transactions,
+        auditLogs: state.auditLogs
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ide-financeiro-backup-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON baixado!');
+    };
+
+    window.changeMyPassword = async function () {
+      if (!auth.currentUser) return;
+      const newPass = document.getElementById('newPassInput').value;
+      if (!newPass || newPass.length < 6) {
+        showToast('A senha deve ter pelo menos 6 caracteres.', 'error');
+        return;
+      }
+      try {
+        await updatePassword(auth.currentUser, newPass);
+        document.getElementById('newPassInput').value = '';
+        await addAuditLog('Senha alterada', 'O usuário atualizou a própria senha');
+        showToast('Senha atualizada com sucesso!');
+      } catch (err) {
+        if (err.code === 'auth/requires-recent-login') {
+          showToast('Por segurança, saia e entre novamente antes de trocar a senha.', 'error');
+        } else {
+          showToast(err.message || 'Erro ao alterar senha.', 'error');
+        }
       }
     };
 
