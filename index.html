@@ -177,6 +177,9 @@
         </div>
 
         <div class="flex items-center justify-end gap-2">
+          <button onclick="syncToGoogleSheets()" id="syncSheetsBtn" class="px-3.5 py-2 bg-green-700 hover:bg-green-800 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="sheet" class="w-3.5 h-3.5"></i> Atualizar Planilha
+          </button>
           <button onclick="exportCSV()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
             <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar CSV / Excel
           </button>
@@ -312,6 +315,14 @@
 
         <hr class="border-slate-100">
 
+        <!-- Integração com Planilha Modelo (Google Sheets) -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Planilha Modelo (Google Sheets)</h4>
+          <input type="url" id="setSheetsUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-green-600">
+          <button onclick="saveSheetsUrl()" class="w-full py-2.5 bg-green-700 hover:bg-green-800 text-white text-sm font-semibold rounded-xl">Salvar URL da Planilha</button>
+        </div>
+
+        <hr class="border-slate-100">
         <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-xs text-blue-800 space-y-1">
           <div class="font-bold flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Usuários e Senhas</div>
           <p>O gerenciamento de usuários e redefinição de senhas é feito diretamente no painel do <strong>Firebase Authentication</strong> — qualquer alteração lá entra em vigor imediatamente neste app.</p>
@@ -372,6 +383,7 @@
       user: null,
       username: '',
       caixaInicial: 0,
+      sheetsUrl: '',
       transactions: [],
       currentType: 'Entrada',
       deletingId: null,
@@ -490,6 +502,7 @@
         configDocRef(),
         (snap) => {
           state.caixaInicial = snap.exists() ? Number(snap.data().caixaInicial || 0) : 0;
+          state.sheetsUrl = snap.exists() ? String(snap.data().sheetsUrl || '') : '';
           updateSyncTimestamp();
           renderSummary();
         },
@@ -863,11 +876,56 @@
     // ==================== CONFIGURAÇÕES ====================
     window.openSettingsModal = function () {
       document.getElementById('setCaixaVal').value = state.caixaInicial;
+      document.getElementById('setSheetsUrl').value = state.sheetsUrl || '';
       document.getElementById('settingsModal').classList.remove('hidden');
       lucide.createIcons();
     };
     window.closeSettingsModal = function () {
       document.getElementById('settingsModal').classList.add('hidden');
+    };
+
+    window.saveSheetsUrl = async function () {
+      if (!state.user) return;
+      const url = document.getElementById('setSheetsUrl').value.trim();
+      try {
+        await setDoc(configDocRef(), { sheetsUrl: url, updatedAt: new Date().toISOString() }, { merge: true });
+        state.sheetsUrl = url;
+        showToast('URL da Planilha salva!');
+      } catch (err) {
+        showToast(err.message || 'Erro ao salvar URL da planilha', 'error');
+      }
+    };
+
+    window.syncToGoogleSheets = async function () {
+      if (!state.sheetsUrl) {
+        showToast('Configure a URL da Planilha em Configurações.', 'error');
+        window.openSettingsModal();
+        return;
+      }
+      const btn = document.getElementById('syncSheetsBtn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Enviando...</span>';
+
+      try {
+        const sorted = [...state.transactions].sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+        await fetch(state.sheetsUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            caixaInicial: state.caixaInicial,
+            transactions: sorted
+          })
+        });
+        showToast('Planilha Google atualizada com sucesso!');
+      } catch (err) {
+        showToast('Erro ao enviar para a planilha.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+        lucide.createIcons();
+      }
     };
 
     window.updateCaixaInicial = async function () {
