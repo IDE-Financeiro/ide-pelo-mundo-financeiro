@@ -1,0 +1,41 @@
+/* Modo Escuro (Dark Mode) */
+body.dark-mode {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+body.dark-mode .bg-white {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+body.dark-mode .bg-slate-50 {
+  background-color: #0f172a !important;
+  color: #e2e8f0 !important;
+}
+body.dark-mode .bg-slate-100 {
+  background-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+body.dark-mode .border-slate-100,
+body.dark-mode .border-slate-200 {
+  border-color: #334155 !important;
+}
+body.dark-mode .text-slate-900,
+body.dark-mode .text-slate-800,
+body.dark-mode .text-slate-700 {
+  color: #f1f5f9 !important;
+}
+body.dark-mode .text-slate-600,
+body.dark-mode .text-slate-500 {
+  color: #94a3b8 !important;
+}
+body.dark-mode input,
+body.dark-mode select {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+/* Ocultar valores financeiros (Privacidade) */
+body.privacy-mode .money-val {
+  filter: blur(7px);
+  user-select: none;
+}

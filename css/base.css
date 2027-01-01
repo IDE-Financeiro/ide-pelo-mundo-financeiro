@@ -1,0 +1,16 @@
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  background-color: #f1f5f9;
+}
+/* Suavidade na rolagem em dispositivos iOS */
+.scroll-touch {
+  -webkit-overflow-scrolling: touch;
+}
+/* Safe area para iPhones com Notch/Dynamic Island */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 1rem);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 1rem);
+}
