@@ -8,6 +8,9 @@ export const DEFAULT_WALLET_NAMES = {
 
 export const MATRICULA_DOMAIN = '@idepelomundo.local';
 
+// Única conta que vê o painel de IDs e cadastra pessoas (repetida em firestore-login-ids.rules)
+export const GESTOR_IDS_EMAIL = 'ismaelkaina123@gmail.com';
+
 export const MATRICULA_NAMES = {
   '202601': 'Jonathas Matheus',
   '202602': 'Adriel Jacobina',

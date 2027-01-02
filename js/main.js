@@ -12,6 +12,7 @@ import { toggleDarkMode, togglePrivacyMode, initPreferences } from './ui/prefere
 import { downloadJsonBackup } from './features/export/backup.js';
 import { changeMyPassword, logout, initLoginForm, initAuthObserver } from './services/auth.js';
 import { saveAdminEmails } from './features/settings/admins.js';
+import { createLoginId, copyLoginId, copyLoginMessage } from './features/settings/login-ids.js';
 import { initIcons } from './ui/icons.js';
 import { initAppMode } from './ui/app-mode.js';
 import { initSession } from './ui/session.js';
@@ -41,6 +42,9 @@ Object.assign(window, {
   downloadJsonBackup,
   changeMyPassword,
   saveAdminEmails,
+  createLoginId,
+  copyLoginId,
+  copyLoginMessage,
   logout,
 });
 

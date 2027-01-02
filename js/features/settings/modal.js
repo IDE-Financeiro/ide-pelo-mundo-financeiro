@@ -1,6 +1,7 @@
 import { DEFAULT_CATEGORIES, DEFAULT_WALLET_NAMES } from '../../config/constants.js';
 import { state } from '../../state/state.js';
 import { escapeHtml } from '../../utils/format.js';
+import { renderLoginIds } from './login-ids.js';
 import { unlockMonth } from './finance.js';
 import { removeCustomCategory } from './categories-wallets.js';
 
@@ -19,6 +20,7 @@ export function openSettingsModal() {
   document.getElementById('walletNameReserva').value = wn['Reserva'] || '';
   renderSettingsLists();
   renderAuditLogs();
+  renderLoginIds();
   document.getElementById('settingsModal').classList.remove('hidden');
   lucide.createIcons();
 }

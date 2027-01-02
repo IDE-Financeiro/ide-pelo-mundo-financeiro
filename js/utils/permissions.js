@@ -1,4 +1,9 @@
 import { state } from '../state/state.js';
+import { GESTOR_IDS_EMAIL } from '../config/constants.js';
+
+export function isGestorIds() {
+  return (state.user?.email || '').toLowerCase() === GESTOR_IDS_EMAIL;
+}
 
 export function isAdmin() {
   if (!state.user) return false;

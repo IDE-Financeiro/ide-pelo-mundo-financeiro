@@ -5,6 +5,7 @@ import { state } from '../state/state.js';
 import { showToast } from '../ui/toast.js';
 import { stopRealtimeSync, startRealtimeSync } from './sync.js';
 import { addAuditLog } from './audit.js';
+import { emailDoId, garantirId } from './login-ids.js';
 import { showBoot, hideBoot, clearPlace } from '../ui/session.js';
 
 // ==================== LOGIN / AUTENTICAÇÃO ====================
@@ -30,12 +31,14 @@ export function initLoginForm() {
     btn.innerHTML = '<span>Entrando...</span>';
 
     try {
+      // Um ID gerado aponta para o e-mail real; sem ID, vale a matrícula
+      const emailDoLogin = (/^\d{1,6}$/.test(rawUser) && await emailDoId(rawUser)) || emailToAuth;
       // Marcado: continua logado até tocar em "Sair". Desmarcado: encerra ao fechar a aba ou o app
       localStorage.setItem('ide:manter', manter.checked ? '1' : '0');
       await setPersistence(auth, manter.checked ? indexedDBLocalPersistence : browserSessionPersistence);
-      await signInWithEmailAndPassword(auth, emailToAuth, password);
+      await signInWithEmailAndPassword(auth, emailDoLogin, password);
     } catch (err) {
-      errEl.textContent = 'Matrícula ou senha inválidos. Verifique seus dados e tente novamente.';
+      errEl.textContent = 'ID ou senha inválidos. Verifique seus dados e tente novamente.';
       errEl.classList.remove('hidden');
     } finally {
       btn.disabled = false;
@@ -63,6 +66,7 @@ export function initAuthObserver() {
       document.getElementById('appScreen').classList.remove('hidden');
       showBoot();
       startRealtimeSync();
+      garantirId(user.email, displayLabel).catch((err) => console.warn('ID de acesso não gerado:', err));
     } else {
       stopRealtimeSync();
       state.user = null;

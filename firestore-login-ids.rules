@@ -1,0 +1,16 @@
+// Acrescente este bloco DENTRO de "match /databases/{database}/documents { ... }"
+// nas regras do Firestore (console do Firebase > Firestore > Regras). Não apague as regras atuais.
+match /artifacts/{appId}/loginIds/{loginId} {
+  function ehGestor() {
+    return request.auth != null && request.auth.token.email == 'ismaelkaina123@gmail.com';
+  }
+  function ehDoProprio(dados) {
+    return request.auth != null && dados.email == request.auth.token.email.lower();
+  }
+  // A tela de login consulta um ID por vez, ainda sem estar autenticada
+  allow get: if true;
+  allow list: if ehGestor() || ehDoProprio(resource.data);
+  // Só criação: um ID existente não pode ser trocado pelo app
+  allow create: if loginId.matches('^[0-9]{1,6}$')
+    && (ehGestor() || ehDoProprio(request.resource.data));
+}
