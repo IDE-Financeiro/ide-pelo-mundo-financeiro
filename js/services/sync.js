@@ -3,6 +3,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_WALLET_NAMES } from '../config/constants.js
 import { state } from '../state/state.js';
 import { showToast } from '../ui/toast.js';
 import { applyCategoriesAndWalletsUI } from '../ui/options.js';
+import { hideBoot, restorePlace } from '../ui/session.js';
 import { configDocRef, txColRef, auditColRef } from './refs.js';
 import { renderSummary } from '../features/dashboard/summary.js';
 import { renderBudgets } from '../features/dashboard/budgets.js';
@@ -11,7 +12,17 @@ import { populateMonthFilter } from '../features/dashboard/month-filter.js';
 import { renderTransactions } from '../features/transactions/list.js';
 import { renderSettingsLists, renderAuditLogs } from '../features/settings/modal.js';
 
+// Só tira o carregamento quando a configuração e os lançamentos já chegaram
+const recebidos = new Set();
+function marcarRecebido(nome) {
+  recebidos.add(nome);
+  if (recebidos.size < 2) return;
+  hideBoot();
+  restorePlace();
+}
+
 export function stopRealtimeSync() {
+  recebidos.clear();
   if (state.unsubTx) {
     state.unsubTx();
     state.unsubTx = null;
@@ -47,10 +58,12 @@ export function startRealtimeSync() {
       renderSummary();
       renderBudgets();
       renderTransactions();
+      marcarRecebido('config');
     },
     (err) => {
       console.error('Erro ao ler configuração:', err);
       showToast('Erro ao sincronizar saldo base.', 'error');
+      marcarRecebido('config');
     }
   );
 
@@ -66,10 +79,12 @@ export function startRealtimeSync() {
       renderBudgets();
       renderCharts();
       renderTransactions();
+      marcarRecebido('lancamentos');
     },
     (err) => {
       console.error('Erro ao ler lançamentos:', err);
       showToast('Erro ao sincronizar lançamentos.', 'error');
+      marcarRecebido('lancamentos');
     }
   );
 

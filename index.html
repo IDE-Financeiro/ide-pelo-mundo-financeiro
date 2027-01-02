@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="booting">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -34,6 +34,32 @@
   <link rel="stylesheet" href="css/desktop.css">
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <script>
+    // Aplica o tema antes da primeira pintura, para a tela não piscar
+    try {
+      if (localStorage.getItem('ide:dark') === '1') document.body.classList.add('dark-mode');
+      if (localStorage.getItem('ide:privacy') === '1') document.body.classList.add('privacy-mode');
+    } catch (e) {}
+  </script>
+
+  <!-- ==================== CARREGANDO (enquanto confirma a sessão) ==================== -->
+  <div id="bootScreen" class="no-print" role="status" aria-label="Carregando">
+    <div class="boot-header"><div class="boot-wrap"><div><span class="boot-line"></span><span class="boot-line"></span></div></div></div>
+    <div class="boot-wrap boot-body">
+      <div>
+        <div class="boot-card hero"><span class="boot-line w-40"></span><span class="boot-line w-70 tall"></span><span class="boot-line"></span></div>
+        <div class="boot-card"><span class="boot-line w-40"></span><span class="boot-line w-70 tall"></span><span class="boot-line"></span></div>
+      </div>
+      <div>
+        <div class="boot-card row"><span class="boot-dot"></span><div><span class="boot-line w-70"></span><span class="boot-line w-40"></span></div></div>
+        <div class="boot-card row"><span class="boot-dot"></span><div><span class="boot-line w-70"></span><span class="boot-line w-40"></span></div></div>
+        <div class="boot-card row"><span class="boot-dot"></span><div><span class="boot-line w-70"></span><span class="boot-line w-40"></span></div></div>
+        <div class="boot-card row"><span class="boot-dot"></span><div><span class="boot-line w-70"></span><span class="boot-line w-40"></span></div></div>
+      </div>
+    </div>
+    <button type="button" class="boot-retry" onclick="location.reload()">Está demorando. Recarregar</button>
+  </div>
 
   <!-- ==================== TELA DE LOGIN / ACESSO ==================== -->
   <div id="loginScreen" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4">

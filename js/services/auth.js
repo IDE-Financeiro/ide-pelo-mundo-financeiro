@@ -5,6 +5,7 @@ import { state } from '../state/state.js';
 import { showToast } from '../ui/toast.js';
 import { stopRealtimeSync, startRealtimeSync } from './sync.js';
 import { addAuditLog } from './audit.js';
+import { showBoot, hideBoot, clearPlace } from '../ui/session.js';
 
 // ==================== LOGIN / AUTENTICAÇÃO ====================
 export function initLoginForm() {
@@ -54,6 +55,7 @@ export function initAuthObserver() {
 
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appScreen').classList.remove('hidden');
+      showBoot();
       startRealtimeSync();
     } else {
       stopRealtimeSync();
@@ -61,6 +63,8 @@ export function initAuthObserver() {
       state.username = '';
       document.getElementById('appScreen').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
+      clearPlace();
+      hideBoot();
     }
   });
 }

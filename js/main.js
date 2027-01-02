@@ -8,12 +8,13 @@ import { openDeleteModal, closeDeleteModal, confirmDelete } from './features/tra
 import { openSettingsModal, closeSettingsModal } from './features/settings/modal.js';
 import { updateCaixaInicial, saveBudgets, toggleLockMonth, unlockMonth } from './features/settings/finance.js';
 import { addCustomCategory, removeCustomCategory, saveWalletNames } from './features/settings/categories-wallets.js';
-import { toggleDarkMode, togglePrivacyMode } from './ui/preferences.js';
+import { toggleDarkMode, togglePrivacyMode, initPreferences } from './ui/preferences.js';
 import { downloadJsonBackup } from './features/export/backup.js';
 import { changeMyPassword, logout, initLoginForm, initAuthObserver } from './services/auth.js';
 import { saveAdminEmails } from './features/settings/admins.js';
 import { initIcons } from './ui/icons.js';
 import { initAppMode } from './ui/app-mode.js';
+import { initSession } from './ui/session.js';
 
 Object.assign(window, {
   fetchState,
@@ -44,6 +45,8 @@ Object.assign(window, {
 });
 
 initIcons();
+initPreferences();
+initSession();
 initLoginForm();
 initTransactionForm();
 initAuthObserver();
