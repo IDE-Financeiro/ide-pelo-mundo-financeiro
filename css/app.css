@@ -41,10 +41,13 @@ header, button {
 }
 
 /* ==================== CARREGAMENTO INICIAL (esqueleto) ==================== */
+.boot-check { width: 1rem; height: 1rem; accent-color: #1e3a8a; cursor: pointer; }
+
 #bootScreen { display: none; }
 html.booting { overflow: hidden; }
 html.booting #bootScreen {
-  display: block;
+  display: flex;
+  flex-direction: column;
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -52,75 +55,104 @@ html.booting #bootScreen {
   background: #f1f5f9;
 }
 .boot-header {
+  flex: none;
   background: #1e3a8a;
-  padding: calc(env(safe-area-inset-top, 0px) + 1rem) 0 1rem;
+  padding: env(safe-area-inset-top, 0px) 0 0;
+  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, .12);
 }
-.boot-wrap { max-width: 48rem; margin: 0 auto; padding: 0 1rem; }
-.boot-header .boot-line { width: 11rem; background-color: rgba(255, 255, 255, .18); }
-.boot-header .boot-line + .boot-line { width: 7rem; margin-bottom: 0; }
-.boot-body { padding-top: 1.25rem; }
-.boot-body > div > * { margin-bottom: 1.25rem; }
+.boot-wrap {
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+.boot-header .boot-wrap { padding-top: 1rem; padding-bottom: 1rem; }
+.boot-between { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.boot-stack { display: flex; flex-direction: column; gap: .5rem; }
+.boot-flex { display: flex; gap: .5rem; }
+.boot-end { justify-content: flex-end; }
+.boot-body { flex: 1; min-height: 0; padding-top: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.boot-col { display: flex; flex-direction: column; gap: .75rem; }
+.boot-col > * { flex: none; }
 .boot-card {
+  display: flex;
+  flex-direction: column;
+  gap: .875rem;
   background: #fff;
+  border: 1px solid #f1f5f9;
   border-radius: 1.5rem;
   padding: 1.25rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px -12px rgba(15, 23, 42, .12);
 }
-.boot-card.hero { background: #1e40af; box-shadow: 0 20px 25px -5px rgba(30, 58, 138, .25); }
-.boot-card.hero .boot-line { background-color: rgba(255, 255, 255, .18); }
-.boot-card.row { display: flex; align-items: center; gap: .75rem; border-radius: 1rem; padding: 1rem; }
-.boot-card.row > div { flex: 1; }
-.boot-line, .boot-dot {
-  display: block;
-  position: relative;
-  overflow: hidden;
-  background-color: #e2e8f0;
-  border-radius: .5rem;
+.boot-hero {
+  padding: 1.5rem;
+  border: 0;
+  background: linear-gradient(135deg, #1e3a8a, #1e40af 55%, #312e81);
+  box-shadow: 0 20px 30px -12px rgba(30, 58, 138, .45);
 }
-.boot-line { height: .75rem; margin-bottom: .75rem; }
-.boot-line:last-child { margin-bottom: 0; }
-.boot-line.tall { height: 2rem; }
-.boot-line.w-40 { width: 40%; }
-.boot-line.w-70 { width: 70%; }
-.boot-dot { width: 2.5rem; height: 2.5rem; flex: none; border-radius: .75rem; }
-.boot-line::after, .boot-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
-  transform: translateX(-100%);
-  animation: boot-shimmer 1.4s infinite;
-}
-.boot-header .boot-line::after, .boot-card.hero .boot-line::after,
-body.dark-mode .boot-body .boot-line::after, body.dark-mode .boot-dot::after {
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .14), transparent);
-}
-body.dark-mode #bootScreen { background: #0f172a; }
-body.dark-mode .boot-card:not(.hero) { background: #1e293b; }
-body.dark-mode .boot-card:not(.hero) .boot-line, body.dark-mode .boot-dot { background-color: #334155; }
-@keyframes boot-shimmer { to { transform: translateX(100%); } }
+.boot-grid { display: grid; gap: .5rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, .15); }
+.boot-two { grid-template-columns: repeat(2, 1fr); }
+.boot-three { grid-template-columns: repeat(3, 1fr); }
+.boot-inner { display: flex; flex-direction: column; gap: .5rem; padding: .75rem; border-radius: .75rem; background: rgba(255, 255, 255, .08); }
+.boot-row { flex-direction: row; align-items: center; border-radius: 1rem; padding: 1rem; }
+.boot-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
 
-/* Só aparece se o carregamento travar (ex.: sem internet) */
-.boot-retry {
+.sk {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  border-radius: .625rem;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%) 0 0 / 200% 100%;
+  animation: boot-shimmer 1.4s linear infinite;
+}
+.boot-header .sk, .boot-hero .sk {
+  background-image: linear-gradient(90deg, rgba(255,255,255,.14) 25%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.14) 75%);
+}
+@keyframes boot-shimmer { to { background-position: -200% 0; } }
+
+.boot-status {
   position: absolute;
   left: 50%;
-  bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: .625rem;
   white-space: nowrap;
-  padding: .75rem 1.25rem;
-  border-radius: .75rem;
+  padding: .625rem 1.125rem;
+  border-radius: 999px;
   background: #0f172a;
   color: #fff;
   font-size: .8rem;
   font-weight: 600;
-  visibility: hidden;
-  animation: boot-retry 0s 12s forwards;
+  box-shadow: 0 12px 30px -8px rgba(15, 23, 42, .45);
 }
-@keyframes boot-retry { to { visibility: visible; } }
+.boot-spinner {
+  width: .875rem;
+  height: .875rem;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .3);
+  border-top-color: #fff;
+  animation: boot-spin .8s linear infinite;
+}
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+
+/* Só aparece se o carregamento travar (ex.: sem internet) */
+.boot-retry { width: 0; overflow: hidden; visibility: hidden; color: #93c5fd; font-weight: 700; text-decoration: underline; animation: boot-retry 0s 12s forwards; }
+@keyframes boot-retry { to { width: auto; visibility: visible; } }
+
+body.dark-mode #bootScreen { background: #0f172a; }
+body.dark-mode .boot-card:not(.boot-hero) { background: #1e293b; border-color: #334155; }
+body.dark-mode .boot-body .sk { background-image: linear-gradient(90deg, #334155 25%, #3f4d63 50%, #334155 75%); }
+body.dark-mode .boot-body .boot-hero .sk {
+  background-image: linear-gradient(90deg, rgba(255,255,255,.14) 25%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.14) 75%);
+}
+
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-  .boot-wrap { max-width: 80rem; padding: 0 1.5rem; }
-  .boot-body { display: grid; grid-template-columns: minmax(22rem, 26rem) minmax(0, 1fr); gap: 1.5rem; }
+  .boot-wrap { max-width: 80rem; padding-left: 1.5rem; padding-right: 1.5rem; }
+  .boot-body { display: grid; grid-template-columns: minmax(22rem, 26rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .boot-line::after, .boot-dot::after { animation: none; }
+  .sk { animation: none; }
 }

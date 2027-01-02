@@ -1,4 +1,4 @@
-import { signInWithEmailAndPassword, onAuthStateChanged, signOut, updatePassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { signInWithEmailAndPassword, setPersistence, indexedDBLocalPersistence, browserSessionPersistence, onAuthStateChanged, signOut, updatePassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { auth } from '../config/firebase.js';
 import { MATRICULA_DOMAIN, MATRICULA_NAMES } from '../config/constants.js';
 import { state } from '../state/state.js';
@@ -9,6 +9,9 @@ import { showBoot, hideBoot, clearPlace } from '../ui/session.js';
 
 // ==================== LOGIN / AUTENTICAÇÃO ====================
 export function initLoginForm() {
+  const manter = document.getElementById('rememberInput');
+  manter.checked = localStorage.getItem('ide:manter') !== '0';
+
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const rawUser = document.getElementById('usernameInput').value.trim();
@@ -27,6 +30,9 @@ export function initLoginForm() {
     btn.innerHTML = '<span>Entrando...</span>';
 
     try {
+      // Marcado: continua logado até tocar em "Sair". Desmarcado: encerra ao fechar a aba ou o app
+      localStorage.setItem('ide:manter', manter.checked ? '1' : '0');
+      await setPersistence(auth, manter.checked ? indexedDBLocalPersistence : browserSessionPersistence);
       await signInWithEmailAndPassword(auth, emailToAuth, password);
     } catch (err) {
       errEl.textContent = 'Matrícula ou senha inválidos. Verifique seus dados e tente novamente.';
