@@ -34,7 +34,7 @@ export function renderSettingsLists() {
     catList.innerHTML = cats.map(c => `
       <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-medium">
         ${escapeHtml(c)}
-        <button type="button" onclick="removeCustomCategory('${escapeHtml(c)}')" class="text-slate-400 hover:text-red-600 ml-0.5">&times;</button>
+        <button type="button" data-name="${escapeHtml(c)}" onclick="removeCustomCategory(this.dataset.name)" class="text-slate-400 hover:text-red-600 ml-0.5">&times;</button>
       </span>
     `).join('');
   }
@@ -47,7 +47,7 @@ export function renderSettingsLists() {
       : months.map(m => `
         <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-100 text-amber-800 rounded-lg text-xs font-semibold">
           <i data-lucide="lock" class="w-3 h-3"></i> ${escapeHtml(m)}
-          <button type="button" onclick="unlockMonth('${escapeHtml(m)}')" class="text-amber-700 hover:text-red-700 ml-0.5">&times;</button>
+          <button type="button" data-month="${escapeHtml(m)}" onclick="unlockMonth(this.dataset.month)" class="text-amber-700 hover:text-red-700 ml-0.5">&times;</button>
         </span>
       `).join('');
     lucide.createIcons();

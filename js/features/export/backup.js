@@ -1,3 +1,4 @@
+import { todayISO } from '../../utils/format.js';
 import { state } from '../../state/state.js';
 import { showToast } from '../../ui/toast.js';
 
@@ -20,7 +21,7 @@ export function downloadJsonBackup() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `ide-financeiro-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.download = `ide-financeiro-backup-${todayISO()}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

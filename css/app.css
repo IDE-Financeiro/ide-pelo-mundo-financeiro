@@ -1,0 +1,41 @@
+/* Comportamento de aplicativo: sem faixa branca, sem "elástico" e sem voltar no gesto */
+html {
+  background-color: #f1f5f9;
+  overscroll-behavior: none;
+}
+html:has(body.dark-mode) {
+  background-color: #0f172a;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+#txModal *, #settingsModal * {
+  overscroll-behavior: contain;
+}
+header, button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Áreas seguras do iPhone (sem entalhe, o valor é zero e nada muda) */
+#headerBar, #appScreen main {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+#fab {
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  right: calc(1.5rem + env(safe-area-inset-right, 0px));
+}
+#appScreen {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+#txModal > div, #settingsModal > div {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+#toast {
+  top: calc(1.25rem + env(safe-area-inset-top, 0px));
+}

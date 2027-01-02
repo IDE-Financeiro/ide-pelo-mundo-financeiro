@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>IDE PELO MUNDO - Financeiro</title>
   
   <!-- Configurações PWA para iOS e Android (App na tela inicial) -->
@@ -12,18 +12,26 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#1e3a8a">
   
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://firestore.googleapis.com">
+
   <!-- Tailwind CSS & Fontes -->
-  <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Ícones SVG via Lucide -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script defer src="https://unpkg.com/lucide@latest"></script>
   <!-- Gráficos via Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+  <link rel="stylesheet" href="css/tailwind.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/print.css">
   <link rel="stylesheet" href="css/dark-mode.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/desktop.css">
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
@@ -68,7 +76,7 @@
     
     <!-- Header -->
     <header class="bg-blue-900 text-white pt-safe sticky top-0 z-30 shadow-md">
-      <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div id="headerBar" class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
         <div>
           <h1 class="text-lg font-bold leading-tight uppercase">IDE PELO MUNDO</h1>
           <p class="text-xs text-blue-200"><span id="loggedUserBadge" class="font-semibold text-white"></span> • <span id="lastSyncText">Sincronizado</span></p>
@@ -93,6 +101,7 @@
     <!-- Conteúdo Principal -->
     <main class="max-w-3xl w-full mx-auto px-4 pt-5 space-y-5 flex-1">
       
+      <div id="painel" class="space-y-5">
       <!-- Card Saldo Atual -->
       <section class="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 rounded-3xl p-6 text-white shadow-xl">
         <div class="flex items-center justify-between mb-1">
@@ -153,7 +162,7 @@
       </section>
 
       <!-- Gráficos Simples (Dashboard) -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <section id="graficos" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Entradas vs. Saídas</h3>
           <div class="relative h-48 flex items-center justify-center">
@@ -169,8 +178,11 @@
         </div>
       </section>
 
+      </div>
+
+      <div id="conteudo" class="space-y-5">
       <!-- Filtros, Busca e Exportação -->
-      <section class="space-y-2.5 no-print">
+      <section id="filtros" class="space-y-2.5 no-print">
         <div class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -202,9 +214,6 @@
           <button onclick="exportExcel()" id="exportExcelBtn" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
             <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Exportar Excel
           </button>
-          <button onclick="exportCSV()" class="px-3.5 py-2 bg-slate-600 hover:bg-slate-500 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
-            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> CSV
-          </button>
           <button onclick="window.print()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
             <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir / PDF
           </button>
@@ -222,11 +231,12 @@
           <!-- Renderizado via JS -->
         </div>
       </section>
+      </div>
     </main>
 
     <!-- Botão Flutuante (FAB) para Novo Lançamento -->
     <button onclick="openTxModal()" 
-      class="no-print fixed bottom-6 right-6 z-40 w-14 h-14 bg-blue-900 hover:bg-blue-800 active:scale-95 text-white rounded-full shadow-2xl shadow-blue-900/40 flex items-center justify-center transition">
+      id="fab" class="no-print fixed bottom-6 right-6 z-40 w-14 h-14 bg-blue-900 hover:bg-blue-800 active:scale-95 text-white rounded-full shadow-2xl shadow-blue-900/40 flex items-center justify-center transition">
       <i data-lucide="plus" class="w-7 h-7"></i>
     </button>
   </div>

@@ -1,6 +1,6 @@
 import { setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { state } from '../../state/state.js';
-import { formatBRL } from '../../utils/format.js';
+import { formatBRL, todayISO } from '../../utils/format.js';
 import { isAdmin, isMonthLocked } from '../../utils/permissions.js';
 import { showToast } from '../../ui/toast.js';
 import { txDocRef } from '../../services/refs.js';
@@ -45,7 +45,7 @@ export function openTxModal(editId = null) {
     document.getElementById('txModalTitle').textContent = 'Novo Lançamento';
     document.getElementById('txId').value = '';
     setTxType('Entrada');
-    document.getElementById('txData').value = new Date().toISOString().split('T')[0];
+    document.getElementById('txData').value = todayISO();
     document.getElementById('txWallet').value = 'Conta Bancária';
     document.getElementById('txStatus').value = 'Pago';
     document.getElementById('txRespReg').value = state.username || '';

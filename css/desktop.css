@@ -1,0 +1,31 @@
+/* Somente computador (tela larga e mouse). Celular e tablet não são afetados. */
+@media screen and (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  #appScreen #headerBar,
+  #appScreen main {
+    max-width: 80rem;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+  #appScreen main {
+    display: grid;
+    grid-template-columns: minmax(22rem, 26rem) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  /* o espaçamento entre as colunas vem do gap */
+  #appScreen main > * {
+    margin-top: 0;
+  }
+  #appScreen #graficos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #appScreen #filtros > div:first-child {
+    flex-flow: row wrap;
+  }
+  #appScreen #filtros > div:first-child > div {
+    flex-basis: 100%;
+  }
+  #appScreen #filtros select {
+    flex: 1 1 9rem;
+  }
+}

@@ -65,8 +65,8 @@ export function renderTransactions() {
           </div>
           ${canManage && !locked ? `
           <div class="flex items-center justify-end gap-1 mt-1 no-print">
-            <button onclick="openTxModal('${t.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-            <button onclick="openDeleteModal('${t.id}', '${escapeHtml(t.objetivo)}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            <button data-id="${escapeHtml(t.id)}" onclick="openTxModal(this.dataset.id)" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button data-id="${escapeHtml(t.id)}" data-desc="${escapeHtml(t.objetivo)}" onclick="openDeleteModal(this.dataset.id, this.dataset.desc)" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>
           ` : ''}
         </div>

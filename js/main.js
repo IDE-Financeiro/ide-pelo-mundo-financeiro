@@ -2,7 +2,6 @@
 import { fetchState } from './services/sync.js';
 import { onMonthFilterChange } from './features/dashboard/month-filter.js';
 import { exportExcel } from './features/export/excel.js';
-import { exportCSV } from './features/export/csv.js';
 import { renderTransactions } from './features/transactions/list.js';
 import { setTxType, openTxModal, closeTxModal, initTransactionForm } from './features/transactions/form.js';
 import { openDeleteModal, closeDeleteModal, confirmDelete } from './features/transactions/delete.js';
@@ -14,12 +13,12 @@ import { downloadJsonBackup } from './features/export/backup.js';
 import { changeMyPassword, logout, initLoginForm, initAuthObserver } from './services/auth.js';
 import { saveAdminEmails } from './features/settings/admins.js';
 import { initIcons } from './ui/icons.js';
+import { initAppMode } from './ui/app-mode.js';
 
 Object.assign(window, {
   fetchState,
   onMonthFilterChange,
   exportExcel,
-  exportCSV,
   renderTransactions,
   setTxType,
   openTxModal,
@@ -48,3 +47,4 @@ initIcons();
 initLoginForm();
 initTransactionForm();
 initAuthObserver();
+initAppMode();
