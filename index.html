@@ -93,8 +93,13 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Senha</label>
+          <div class="relative">
           <input type="password" id="appPassInput" required autocomplete="current-password" placeholder="Digite sua senha"
-            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition">
+            class="w-full pl-4 pr-12 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition">
+            <button type="button" id="togglePassBtn" aria-label="Mostrar senha" aria-pressed="false" class="absolute right-1 top-1/2 -translate-y-1/2 p-2.5 text-slate-400 hover:text-slate-600 rounded-lg">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
 
         <label class="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
@@ -106,7 +111,7 @@
 
         <button type="submit" id="loginBtn"
           class="w-full py-3.5 px-4 bg-blue-900 hover:bg-blue-800 active:scale-[0.98] text-white font-semibold rounded-xl shadow-lg shadow-blue-900/20 transition flex items-center justify-center gap-2">
-          <span>Acessar Painel</span>
+          <span>Entrar</span>
           <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </button>
       </form>

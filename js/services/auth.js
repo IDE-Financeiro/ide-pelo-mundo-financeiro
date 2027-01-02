@@ -6,12 +6,27 @@ import { showToast } from '../ui/toast.js';
 import { stopRealtimeSync, startRealtimeSync } from './sync.js';
 import { addAuditLog } from './audit.js';
 import { emailDoId, garantirId } from './login-ids.js';
+import { salvarCredenciais, lerCredenciais, apagarCredenciais } from './credentials.js';
 import { showBoot, hideBoot, clearPlace } from '../ui/session.js';
 
 // ==================== LOGIN / AUTENTICAÇÃO ====================
+function mostrarSenha(visivel) {
+  document.getElementById('appPassInput').type = visivel ? 'text' : 'password';
+  const olho = document.getElementById('togglePassBtn');
+  olho.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
+  olho.setAttribute('aria-pressed', String(visivel));
+  olho.innerHTML = `<i data-lucide="${visivel ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+  window.lucide?.createIcons();
+}
+
 export function initLoginForm() {
+  document.getElementById('togglePassBtn').addEventListener('click', () => {
+    mostrarSenha(document.getElementById('appPassInput').type === 'password');
+  });
+
   const manter = document.getElementById('rememberInput');
   manter.checked = localStorage.getItem('ide:manter') !== '0';
+  manter.addEventListener('change', () => { if (!manter.checked) apagarCredenciais(); });
 
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -28,7 +43,8 @@ export function initLoginForm() {
       : `${rawUser}${MATRICULA_DOMAIN}`.toLowerCase();
 
     btn.disabled = true;
-    btn.innerHTML = '<span>Entrando...</span>';
+    btn.innerHTML = '<span class="boot-spinner"></span><span>Entrando...</span>';
+    mostrarSenha(false);
 
     try {
       // Um ID gerado aponta para o e-mail real; sem ID, vale a matrícula
@@ -37,15 +53,25 @@ export function initLoginForm() {
       localStorage.setItem('ide:manter', manter.checked ? '1' : '0');
       await setPersistence(auth, manter.checked ? indexedDBLocalPersistence : browserSessionPersistence);
       await signInWithEmailAndPassword(auth, emailDoLogin, password);
+      if (manter.checked) await salvarCredenciais(rawUser, password);
+      else apagarCredenciais();
     } catch (err) {
       errEl.textContent = 'ID ou senha inválidos. Verifique seus dados e tente novamente.';
       errEl.classList.remove('hidden');
     } finally {
       btn.disabled = false;
-      btn.innerHTML = '<span>Acessar Painel</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+      btn.innerHTML = '<span>Entrar</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
       lucide.createIcons();
     }
   });
+}
+
+// Devolve o ID e a senha lembrados aos campos; ao sair sem nada salvo, limpa o formulário
+async function preencherLogin(saiu) {
+  const salvo = await lerCredenciais();
+  if (!salvo && !saiu) return;
+  document.getElementById('usernameInput').value = salvo?.usuario || '';
+  document.getElementById('appPassInput').value = salvo?.senha || '';
 }
 
 export function initAuthObserver() {
@@ -69,6 +95,7 @@ export function initAuthObserver() {
       garantirId(user.email, displayLabel).catch((err) => console.warn('ID de acesso não gerado:', err));
     } else {
       stopRealtimeSync();
+      preencherLogin(Boolean(state.user));
       state.user = null;
       state.username = '';
       document.getElementById('appScreen').classList.add('hidden');
@@ -96,6 +123,8 @@ export async function changeMyPassword() {
   }
   try {
     await updatePassword(auth.currentUser, newPass);
+    const salvo = await lerCredenciais();
+    if (salvo) await salvarCredenciais(salvo.usuario, newPass);
     document.getElementById('newPassInput').value = '';
     await addAuditLog('Senha alterada', 'O usuário atualizou a própria senha');
     showToast('Senha atualizada com sucesso!');
